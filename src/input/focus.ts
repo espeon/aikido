@@ -45,12 +45,20 @@ function autoSave(id: string) {
   savedFocus[routeKey()] = id;
 }
 
+function isFocusableVisible(el: HTMLElement): boolean {
+  if (el.closest("[aria-hidden='true']")) return false;
+  const style = getComputedStyle(el);
+  if (style.visibility === "hidden" || style.display === "none") return false;
+  if (el.offsetParent === null && style.position !== "fixed") return false;
+  return true;
+}
+
 export function moveFocus(direction: "up" | "down" | "left" | "right") {
   const fid = focusedId();
   const current = fid ? nodes.get(fid) : null;
 
   let candidates = [...nodes.values()].filter((n) => {
-    if (n.element.offsetParent === null) return false;
+    if (!isFocusableVisible(n.element)) return false;
     return n !== current;
   });
 
@@ -75,7 +83,7 @@ export function activateCurrent() {
 }
 
 export function focusFirst() {
-  const candidates = [...nodes.values()].filter((n) => n.element.offsetParent !== null);
+  const candidates = [...nodes.values()].filter((n) => isFocusableVisible(n.element));
   if (candidates.length > 0) {
     setFocusedId(candidates[0].id);
     autoSave(candidates[0].id);

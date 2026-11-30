@@ -1,0 +1,2223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>aikido — Design Explorations</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0e1013;
+      color: #f0eee9;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; }
+
+    /* ================================================================
+       TOP FLOATING CONCEPT SWITCHER & BOTTOM KEYBOARD HINTS
+    ================================================================ */
+    .switcher-wrap {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(18, 20, 24, 0.72);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .switcher-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: rgba(240, 238, 233, 0.65);
+      transition: background-color 160ms ease, color 160ms ease, transform 90ms ease;
+    }
+    .switcher-btn:hover { color: rgba(240, 238, 233, 0.95); }
+    .switcher-btn:active { transform: scale(0.96); }
+    .switcher-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+    .switcher-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-family: ui-monospace, "SF Mono", monospace;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.75);
+    }
+    .switcher-btn.active .switcher-num {
+      background: #ffffff;
+      color: #111317;
+    }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(16, 18, 22, 0.66);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      color: rgba(240, 238, 233, 0.68);
+      pointer-events: none;
+    }
+    .hint-bar kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      margin-right: 4px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    /* Concept stage visibility */
+    .concept-stage {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+    .concept-stage.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* ================================================================
+       CONCEPT 1: TACTILE HARDWARE RACK (TEENAGE ENGINEERING / OP-1)
+    ================================================================ */
+    .hw-stage {
+      background-color: #141517;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+      background-size: 16px 16px;
+      color: #e8e6df;
+      display: flex;
+      flex-direction: column;
+      padding: 68px 28px 54px;
+      gap: 18px;
+    }
+
+    .hw-chassis {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .hw-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: #1c1e22;
+      border: 1px solid #2b2e34;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .hw-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+    }
+
+    .hw-led-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #121316;
+      border: 1px solid #2a2d33;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+
+    .hw-led-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #2dd4bf;
+      box-shadow: 0 0 8px #2dd4bf;
+    }
+    .hw-led-dot.loading {
+      background: #ff5a1f;
+      box-shadow: 0 0 10px #ff5a1f;
+      animation: hw-pulse 0.6s ease-in-out infinite alternate;
+    }
+    .hw-led-dot.running {
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+    @keyframes hw-pulse { from { opacity: 0.45; } to { opacity: 1; } }
+
+    .hw-toggles {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hw-acct-tag {
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: #131518;
+      border: 1px solid #2b2e34;
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .hw-toggle-btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      background: #25282e;
+      border: 1px solid #353942;
+      box-shadow: 0 2px 0 #0d0e10, inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #c8c6be;
+      transition: transform 80ms ease, background-color 120ms ease;
+    }
+    .hw-toggle-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #0d0e10;
+    }
+    .hw-toggle-btn.active {
+      background: #ff5a1f;
+      border-color: #ff7a49;
+      color: #141517;
+      box-shadow: 0 2px 0 #8a2c0a, inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    /* Cartridge Rail */
+    .hw-rail-shell {
+      position: relative;
+      height: 196px;
+      border-radius: 14px;
+      background: #181a1e;
+      border: 1px solid #2a2d33;
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+    .hw-rail-shell:active { cursor: grabbing; }
+
+    .hw-rail-center-guide {
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      left: 50%;
+      width: 244px;
+      transform: translateX(-50%);
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 90, 31, 0.45);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .hw-rail-track {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      display: flex;
+      gap: 20px;
+      will-change: transform;
+    }
+
+    .hw-cartridge {
+      position: relative;
+      width: 224px;
+      height: 154px;
+      flex-shrink: 0;
+      border-radius: 10px 24px 10px 10px;
+      background: linear-gradient(165deg, #272a30 0%, #1c1e23 100%);
+      border: 1px solid #383c45;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 22px rgba(0, 0, 0, 0.45);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+      opacity: 0.65;
+    }
+    .hw-cartridge.selected {
+      opacity: 1;
+      border-color: #ff5a1f;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 90, 31, 0.35);
+    }
+
+    .hw-cart-grip {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hw-cart-grip span {
+      width: 18px;
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .hw-cart-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+    }
+
+    .hw-cart-strip {
+      height: 5px;
+      width: 100%;
+      border-radius: 3px;
+    }
+
+    .hw-cart-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: #f3f1ea;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hw-cart-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      color: #a1a6b0;
+    }
+
+    /* Deck Bay */
+    .hw-deck {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+    }
+
+    .hw-panel {
+      border-radius: 14px;
+      background: #1c1e22;
+      border: 1px solid #2b2e34;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.32);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .hw-bay-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hw-bay-label {
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: #8b919d;
+      text-transform: uppercase;
+    }
+
+    .hw-bay-name {
+      margin: 4px 0 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f5f3ec;
+    }
+
+    .hw-play-key {
+      flex-shrink: 0;
+      min-width: 124px;
+      padding: 13px 20px;
+      border-radius: 10px;
+      background: #ff5a1f;
+      border: 1px solid #ff8456;
+      box-shadow: 0 4px 0 #9b310b, 0 8px 18px rgba(255, 90, 31, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      color: #141517;
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: transform 70ms ease, box-shadow 70ms ease;
+    }
+    .hw-play-key:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #9b310b, inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .hw-play-key.eject {
+      background: #e8e6df;
+      border-color: #ffffff;
+      box-shadow: 0 4px 0 #7b7a74, inset 0 1px 0 #ffffff;
+    }
+
+    .hw-telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .hw-stat-cell {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #141619;
+      border: 1px solid #262930;
+    }
+    .hw-stat-k {
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 10px;
+      color: #7c828f;
+      letter-spacing: 0.08em;
+    }
+    .hw-stat-v {
+      margin-top: 4px;
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #e8e6df;
+    }
+
+    .hw-meter-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .hw-meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .hw-meter-bars {
+      display: grid;
+      grid-template-columns: repeat(20, 1fr);
+      gap: 4px;
+      padding: 8px;
+      border-radius: 8px;
+      background: #111316;
+      border: 1px solid #262930;
+    }
+    .hw-meter-bar {
+      height: 16px;
+      border-radius: 2px;
+      background: #23262d;
+      transition: background-color 120ms ease;
+    }
+    .hw-meter-bar.lit {
+      background: #2dd4bf;
+      box-shadow: 0 0 8px rgba(45, 212, 191, 0.45);
+    }
+    .hw-meter-bar.lit.hot {
+      background: #ff5a1f;
+      box-shadow: 0 0 8px rgba(255, 90, 31, 0.55);
+    }
+
+    /* OLED Console */
+    .hw-oled {
+      flex: 1;
+      min-height: 0;
+      border-radius: 10px;
+      background: #0b0d0f;
+      border: 1px solid #272b33;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.75);
+      padding: 12px 14px;
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      line-height: 1.55;
+      color: #8ce9d8;
+      overflow-y: auto;
+    }
+    .hw-oled-line.dim { color: #5b6370; }
+    .hw-oled-line.warn { color: #fbbf24; }
+
+    .hw-sublist {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hw-subrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #141619;
+      border: 1px solid #262930;
+      font-size: 12px;
+    }
+
+    /* ================================================================
+       CONCEPT 2: SUMI INK & WASHI (AIKIDO + RADIAL WHEEL MENU)
+    ================================================================ */
+    .sumi-stage {
+      --sumi-bg: #f4efe6;
+      --sumi-surface: #ece5d8;
+      --sumi-ink: #1f1d1a;
+      --sumi-muted: #6f685d;
+      --sumi-rule: rgba(31, 29, 26, 0.14);
+      --sumi-seal: #c9382b;
+      --sumi-seal-ink: #fdf9f4;
+      background: var(--sumi-bg);
+      color: var(--sumi-ink);
+      display: flex;
+      flex-direction: column;
+      padding: 74px 48px 58px;
+      transition: background-color 280ms ease, color 280ms ease;
+    }
+    .sumi-stage.dark {
+      --sumi-bg: #141311;
+      --sumi-surface: #1d1b18;
+      --sumi-ink: #ece6dc;
+      --sumi-muted: #9b9387;
+      --sumi-rule: rgba(236, 230, 220, 0.14);
+      --sumi-seal: #d94638;
+      --sumi-seal-ink: #fdf9f4;
+    }
+
+    .sumi-grain {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .sumi-frame {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sumi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--sumi-rule);
+    }
+
+    .sumi-wordmark {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .sumi-serif {
+      font-family: "Baskervville Variable", Georgia, "Times New Roman", serif;
+    }
+    .sumi-title-main {
+      font-size: 28px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+    .sumi-section-crumb {
+      font-size: 13px;
+      color: var(--sumi-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sumi-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sumi-pill-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--sumi-rule);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--sumi-ink);
+      background: transparent;
+      transition: background-color 150ms ease, transform 90ms ease;
+    }
+    .sumi-pill-btn:hover { background: var(--sumi-surface); }
+    .sumi-pill-btn:active { transform: scale(0.96); }
+
+    .sumi-wheel-trigger {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--sumi-ink);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      transition: background-color 150ms ease, color 150ms ease, transform 90ms ease;
+    }
+    .sumi-wheel-trigger:hover {
+      background: var(--sumi-ink);
+      color: var(--sumi-bg);
+    }
+    .sumi-wheel-trigger:active { transform: scale(0.96); }
+
+    .sumi-gallery {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 44px;
+      padding-top: 28px;
+    }
+
+    .sumi-index {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--sumi-rule);
+      padding-right: 24px;
+      overflow-y: auto;
+    }
+
+    .sumi-index-item {
+      position: relative;
+      text-align: left;
+      padding: 15px 14px 15px 18px;
+      border-bottom: 1px solid var(--sumi-rule);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: opacity 160ms ease, transform 90ms ease;
+      opacity: 0.6;
+    }
+    .sumi-index-item:hover { opacity: 0.9; }
+    .sumi-index-item:active { transform: scale(0.985); }
+    .sumi-index-item.active { opacity: 1; }
+    .sumi-index-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 14px;
+      bottom: 14px;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--sumi-seal);
+    }
+
+    .sumi-item-name {
+      font-family: "Baskervville Variable", Georgia, serif;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+    .sumi-item-sub {
+      font-size: 12px;
+      color: var(--sumi-muted);
+    }
+
+    .sumi-focal {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      padding-bottom: 10px;
+    }
+
+    .sumi-focal-kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sumi-muted);
+    }
+
+    .sumi-focal-title {
+      margin: 12px 0 0;
+      font-family: "Baskervville Variable", Georgia, serif;
+      font-size: clamp(34px, 4.2vw, 52px);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+    }
+
+    .sumi-specs {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--sumi-rule);
+      border-bottom: 1px solid var(--sumi-rule);
+    }
+    .sumi-spec {
+      padding: 14px 12px 14px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sumi-spec-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sumi-muted);
+    }
+    .sumi-spec-val {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .sumi-action-row {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* Vermilion Hanko Seal Play Button */
+    .sumi-hanko {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 132px;
+      height: 52px;
+      padding: 0 22px;
+      border-radius: 6px;
+      background: var(--sumi-seal);
+      color: var(--sumi-seal-ink);
+      font-family: "Baskervville Variable", Georgia, serif;
+      font-size: 17px;
+      letter-spacing: 0.08em;
+      box-shadow: 0 6px 20px rgba(201, 56, 43, 0.25), inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
+      transition: transform 90ms ease, opacity 150ms ease;
+    }
+    .sumi-hanko:active { transform: scale(0.95); }
+
+    .sumi-ink-progress {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sumi-ink-track {
+      height: 4px;
+      width: 100%;
+      background: var(--sumi-rule);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .sumi-ink-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--sumi-ink), var(--sumi-seal));
+      border-radius: 999px;
+      transition: width 160ms ease-out;
+    }
+
+    .sumi-log-drawer {
+      margin-top: auto;
+      border-top: 1px solid var(--sumi-rule);
+      padding-top: 12px;
+    }
+    .sumi-log-box {
+      margin-top: 8px;
+      max-height: 130px;
+      overflow-y: auto;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--sumi-surface);
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--sumi-muted);
+    }
+
+    /* Radial Wheel Overlay */
+    .sumi-wheel-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(16, 15, 13, 0.42);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+    .sumi-wheel-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .sumi-wheel {
+      position: relative;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: var(--sumi-bg);
+      color: var(--sumi-ink);
+      border: 1px solid var(--sumi-rule);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+      will-change: transform, opacity;
+    }
+
+    .sumi-wheel-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 104px;
+      height: 104px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: var(--sumi-surface);
+      border: 1px solid var(--sumi-rule);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      pointer-events: none;
+    }
+
+    .sumi-sector-btn {
+      position: absolute;
+      width: 112px;
+      height: 64px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sumi-muted);
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, color 140ms ease;
+    }
+    .sumi-sector-btn.top { top: 20px; left: 50%; transform: translateX(-50%); }
+    .sumi-sector-btn.right { right: 16px; top: 50%; transform: translateY(-50%); }
+    .sumi-sector-btn.bottom { bottom: 20px; left: 50%; transform: translateX(-50%); }
+    .sumi-sector-btn.left { left: 16px; top: 50%; transform: translateY(-50%); }
+
+    .sumi-sector-btn.highlighted {
+      background: var(--sumi-seal);
+      color: var(--sumi-seal-ink);
+      box-shadow: 0 10px 24px rgba(201, 56, 43, 0.28);
+    }
+
+    /* ================================================================
+       CONCEPT 3: MODERN XMB (CROSS MEDIA BAR WITH SPRINGS)
+    ================================================================ */
+    .xmb-stage {
+      background: #090b10;
+      color: #f3f5fa;
+      overflow: hidden;
+    }
+
+    .xmb-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .xmb-scrim {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 28% 36%, transparent 0%, rgba(9, 11, 16, 0.65) 75%);
+      pointer-events: none;
+    }
+
+    .xmb-hud {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+    }
+
+    .xmb-topbar {
+      position: absolute;
+      top: 72px;
+      right: 42px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: rgba(243, 245, 250, 0.72);
+    }
+
+    /* Focal intersection crosshair at x=220px, y=31% */
+    .xmb-crosshair {
+      position: absolute;
+      left: 174px;
+      top: 30%;
+      width: 92px;
+      height: 92px;
+      transform: translateY(-50%);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 36px rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    .xmb-cat-track {
+      position: absolute;
+      top: 30%;
+      left: 220px;
+      display: flex;
+      align-items: center;
+      will-change: transform;
+    }
+
+    .xmb-cat-node {
+      width: 140px;
+      margin-left: -70px;
+      margin-right: 70px;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 0.42;
+      transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .xmb-cat-node.active {
+      opacity: 1;
+      transform: translateY(-50%) scale(1.1);
+    }
+    .xmb-cat-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .xmb-item-track {
+      position: absolute;
+      left: 176px;
+      top: calc(30% + 90px);
+      width: 340px;
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+    }
+
+    .xmb-item-node {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 16px;
+      border-radius: 16px;
+      text-align: left;
+      opacity: 0.38;
+      transform: scale(0.94);
+      transform-origin: left center;
+      transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+    }
+    .xmb-item-node:hover { opacity: 0.72; }
+    .xmb-item-node.active {
+      opacity: 1;
+      transform: scale(1);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .xmb-item-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .xmb-detail-panel {
+      position: absolute;
+      left: 560px;
+      right: 52px;
+      top: calc(30% + 76px);
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .xmb-detail-title {
+      margin: 0;
+      font-size: clamp(28px, 3.2vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+    }
+
+    .xmb-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .xmb-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      color: rgba(243, 245, 250, 0.85);
+    }
+
+    .xmb-play-btn {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #090b10;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      transition: transform 90ms ease, opacity 150ms ease;
+    }
+    .xmb-play-btn:active { transform: scale(0.95); }
+
+    .xmb-log-tail {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: rgba(243, 245, 250, 0.78);
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 900px) {
+      .hw-deck { grid-template-columns: 1fr; }
+      .sumi-gallery { grid-template-columns: 1fr; gap: 20px; }
+      .sumi-index { border-right: none; border-bottom: 1px solid var(--sumi-rule); padding-right: 0; max-height: 180px; }
+      .xmb-detail-panel { left: 42px; right: 24px; top: auto; bottom: 64px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .switcher-btn, .hw-toggle-btn, .hw-cartridge, .sumi-index-item, .sumi-hanko, .xmb-cat-node, .xmb-item-node, .xmb-play-btn {
+        transition: opacity 150ms ease, background-color 150ms ease !important;
+      }
+      .switcher-btn:active, .hw-toggle-btn:active, .hw-play-key:active, .sumi-hanko:active, .xmb-play-btn:active {
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Floating Concept Switcher -->
+  <nav class="switcher-wrap" aria-label="Design concepts">
+    <button class="switcher-btn active" data-concept="hardware">
+      <span class="switcher-num">1</span> Hardware Rack
+    </button>
+    <button class="switcher-btn" data-concept="sumi">
+      <span class="switcher-num">2</span> Sumi &amp; Washi
+    </button>
+    <button class="switcher-btn" data-concept="xmb">
+      <span class="switcher-num">3</span> Modern XMB
+    </button>
+  </nav>
+
+  <!-- ================================================================
+       CONCEPT 1: HARDWARE RACK
+  ================================================================ -->
+  <section id="stage-hardware" class="concept-stage hw-stage active" aria-label="Hardware Rack concept">
+    <div class="hw-chassis">
+      <header class="hw-header">
+        <div class="hw-brand">
+          <span>AIKIDO // DECK-01</span>
+          <div class="hw-led-pill">
+            <span id="hw-led" class="hw-led-dot"></span>
+            <span id="hw-status-text">READY</span>
+          </div>
+        </div>
+        <div class="hw-toggles">
+          <span class="hw-acct-tag">USR: nat_builds</span>
+          <button class="hw-toggle-btn active" data-hw-tab="bay">BAY</button>
+          <button class="hw-toggle-btn" data-hw-tab="mods">MODS</button>
+          <button class="hw-toggle-btn" data-hw-tab="sys">SYS</button>
+        </div>
+      </header>
+
+      <div id="hw-rail-shell" class="hw-rail-shell" title="Drag rail or use Left/Right keys">
+        <div class="hw-rail-center-guide"></div>
+        <div id="hw-rail-track" class="hw-rail-track"></div>
+      </div>
+
+      <div class="hw-deck">
+        <div class="hw-panel" id="hw-left-panel"></div>
+        <div class="hw-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="hw-bay-label">OLED TELEMETRY // STDOUT</span>
+            <span id="hw-log-count" class="hw-bay-label tabular">0 LINES</span>
+          </div>
+          <div id="hw-oled" class="hw-oled"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       CONCEPT 2: SUMI INK & WASHI
+  ================================================================ -->
+  <section id="stage-sumi" class="concept-stage sumi-stage" aria-label="Sumi and Washi concept">
+    <div class="sumi-grain"></div>
+    <div class="sumi-frame">
+      <header class="sumi-header">
+        <div class="sumi-wordmark">
+          <span class="sumi-serif sumi-title-main">aikido</span>
+          <span id="sumi-crumb" class="sumi-section-crumb">/ Library</span>
+        </div>
+        <div class="sumi-header-actions">
+          <button id="sumi-theme-btn" class="sumi-pill-btn">Ink: Washi</button>
+          <button id="sumi-wheel-btn" class="sumi-wheel-trigger">Wheel Menu</button>
+        </div>
+      </header>
+
+      <div id="sumi-body" class="sumi-gallery"></div>
+    </div>
+
+    <!-- Radial Wheel Menu -->
+    <div id="sumi-wheel-backdrop" class="sumi-wheel-backdrop">
+      <div id="sumi-wheel" class="sumi-wheel">
+        <button class="sumi-sector-btn top" data-sector="library">
+          <span style="font-size:16px;">❖</span>
+          <span>Library</span>
+        </button>
+        <button class="sumi-sector-btn right" data-sector="mods">
+          <span style="font-size:16px;">◈</span>
+          <span>Mods</span>
+        </button>
+        <button class="sumi-sector-btn bottom" data-sector="settings">
+          <span style="font-size:16px;">◎</span>
+          <span>Settings</span>
+        </button>
+        <button class="sumi-sector-btn left" data-sector="accounts">
+          <span style="font-size:16px;">◐</span>
+          <span>Accounts</span>
+        </button>
+        <div class="sumi-wheel-center">
+          <span class="sumi-serif" style="font-size:16px;">aikido</span>
+          <span style="font-size:10px;color:var(--sumi-muted);letter-spacing:0.08em;">SELECT</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       CONCEPT 3: MODERN XMB
+  ================================================================ -->
+  <section id="stage-xmb" class="concept-stage xmb-stage" aria-label="Modern XMB concept">
+    <canvas id="xmb-canvas" class="xmb-canvas"></canvas>
+    <div class="xmb-scrim"></div>
+    <div class="xmb-hud">
+      <div class="xmb-topbar">
+        <span style="font-weight:700;letter-spacing:-0.01em;">aikido</span>
+        <span style="opacity:0.4;">•</span>
+        <span>nat_builds</span>
+        <span id="xmb-clock" class="tabular">14:32</span>
+      </div>
+      <div class="xmb-crosshair"></div>
+      <div id="xmb-cat-track" class="xmb-cat-track"></div>
+      <div id="xmb-item-track" class="xmb-item-track"></div>
+      <div id="xmb-detail-panel" class="xmb-detail-panel"></div>
+    </div>
+  </section>
+
+  <!-- Bottom Keyboard Hints -->
+  <div id="hint-bar" class="hint-bar"></div>
+
+  <script>
+    (() => {
+      // ================================================================
+      // SHARED DATA
+      // ================================================================
+      const INSTANCES = [
+        {
+          id: "fabulously-optimized",
+          serial: "AK-01",
+          name: "Fabulously Optimized",
+          mc: "1.21.4",
+          loader: "Fabric 0.16.9",
+          loaderShort: "FABRIC",
+          memory: 4096,
+          java: 21,
+          mods: 54,
+          played: "2h ago",
+          accent: "#14b8a6",
+        },
+        {
+          id: "create-astral",
+          serial: "AK-02",
+          name: "Create: Astral",
+          mc: "1.20.1",
+          loader: "Fabric 0.15.11",
+          loaderShort: "FABRIC",
+          memory: 6144,
+          java: 17,
+          mods: 142,
+          played: "Yesterday",
+          accent: "#f59e0b",
+        },
+        {
+          id: "vanilla-smp",
+          serial: "AK-03",
+          name: "Vanilla SMP",
+          mc: "1.21.4",
+          loader: "Vanilla",
+          loaderShort: "VANILLA",
+          memory: 2048,
+          java: 21,
+          mods: 0,
+          played: "3d ago",
+          accent: "#38bdf8",
+        },
+        {
+          id: "cobblemon-deck",
+          serial: "AK-04",
+          name: "Cobblemon Deck",
+          mc: "1.21.1",
+          loader: "Fabric 0.16.5",
+          loaderShort: "FABRIC",
+          memory: 6144,
+          java: 21,
+          mods: 88,
+          played: "Last week",
+          accent: "#f43f5e",
+        },
+        {
+          id: "rsg-speedrun",
+          serial: "AK-05",
+          name: "RSG Speedrun",
+          mc: "1.16.1",
+          loader: "Fabric 0.14.24",
+          loaderShort: "FABRIC",
+          memory: 3072,
+          java: 17,
+          mods: 11,
+          played: "2w ago",
+          accent: "#a855f7",
+        },
+      ];
+
+      const MODS_CATALOG = [
+        { id: "sodium", name: "Sodium", author: "jellysquid3", desc: "Modern rendering engine and client-side optimization mod.", downloads: "58.2M", installed: true },
+        { id: "iris", name: "Iris Shaders", author: "coderbot", desc: "Modern shaders mod compatible with OptiFine shader packs.", downloads: "34.7M", installed: true },
+        { id: "lithium", name: "Lithium", author: "jellysquid3", desc: "General-purpose server and client tick optimization.", downloads: "41.0M", installed: true },
+        { id: "modmenu", name: "Mod Menu", author: "Prospector", desc: "Adds a mod list and configuration screen to Fabric.", downloads: "49.1M", installed: false },
+        { id: "create", name: "Create", author: "simibubi", desc: "Aesthetic engineering, kinetic contraptions, and automation.", downloads: "62.5M", installed: false },
+        { id: "indium", name: "Indium", author: "comp500", desc: "Fabric Rendering API support for Sodium.", downloads: "27.8M", installed: true },
+      ];
+
+      const ACCOUNTS = [
+        { username: "nat_builds", uuid: "8f4c12a9-4e11-4d30-9f1a-2c71a0e9b311", provider: "Microsoft", isDefault: true },
+      ];
+
+      const SETTINGS_ITEMS = [
+        { id: "version", title: "aikido Version", value: "0.1.0", detail: "Controller-first Minecraft launcher built on Tauri 2 + Rust + Solid." },
+        { id: "datadir", title: "Data Directory", value: "~/Library/Application Support/aikido", detail: "Instances, assets, libraries, and account credentials." },
+        { id: "controls", title: "Controller Map", value: "Start / D-Pad / A / B", detail: "Start opens navigation menu · D-Pad navigates · A confirms · B goes back." },
+      ];
+
+      // ================================================================
+      // APPLE SPRING & GESTURE PRIMITIVES
+      // ================================================================
+      const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function project(v, d = 0.995) {
+        return ((v / 1000) * d) / (1 - d);
+      }
+
+      function rubberband(overshoot, dim, c = 0.55) {
+        if (dim <= 0) return 0;
+        return (overshoot * dim * c) / (dim + c * Math.abs(overshoot));
+      }
+
+      function createVelocityTracker(windowMs = 100) {
+        const samples = [];
+        const prune = (now) => {
+          while (samples.length && now - samples[0].t > windowMs) samples.shift();
+        };
+        return {
+          push(pos) {
+            const now = performance.now();
+            samples.push({ pos, t: now });
+            prune(now);
+          },
+          velocity() {
+            const now = performance.now();
+            prune(now);
+            if (samples.length < 2) return 0;
+            const a = samples[0];
+            const b = samples[samples.length - 1];
+            const dt = (b.t - a.t) / 1000;
+            return dt > 0.001 ? (b.pos - a.pos) / dt : 0;
+          },
+          reset() { samples.length = 0; },
+        };
+      }
+
+      function createSpring(initial, onUpdate, onRest) {
+        let val = initial;
+        let vel = 0;
+        let target = initial;
+        let cfg = { damping: 1.0, response: 0.32 };
+        let raf = null;
+        let last = null;
+
+        function stop() {
+          if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
+          last = null;
+        }
+
+        function tick(now) {
+          if (last === null) { last = now; raf = requestAnimationFrame(tick); return; }
+          const dt = Math.min((now - last) / 1000, 0.032);
+          last = now;
+          if (dt > 0) {
+            const omega = (2 * Math.PI) / Math.max(cfg.response, 0.05);
+            const k = omega * omega;
+            const c = 2 * cfg.damping * omega;
+            const sub = dt / 2;
+            for (let i = 0; i < 2; i++) {
+              const accel = -k * (val - target) - c * vel;
+              vel += accel * sub;
+              val += vel * sub;
+            }
+          }
+          if (Math.abs(target - val) < 0.02 && Math.abs(vel) < 0.08) {
+            val = target;
+            vel = 0;
+            raf = null;
+            last = null;
+            onUpdate(val);
+            if (onRest) onRest(val);
+            return;
+          }
+          onUpdate(val);
+          raf = requestAnimationFrame(tick);
+        }
+
+        return {
+          setTarget(next, opts = {}) {
+            target = next;
+            if (opts.config) cfg = opts.config;
+            if (opts.velocity !== undefined) vel = opts.velocity;
+            if (reducedMotion()) {
+              stop();
+              val = target;
+              vel = 0;
+              onUpdate(val);
+              if (onRest) onRest(val);
+              return;
+            }
+            if (raf === null) { last = null; raf = requestAnimationFrame(tick); }
+          },
+          jump(next) {
+            stop();
+            val = next;
+            target = next;
+            vel = 0;
+            onUpdate(val);
+          },
+          stop,
+          getValue: () => val,
+        };
+      }
+
+      // ================================================================
+      // APP STATE & SIMULATED LAUNCH ENGINE
+      // ================================================================
+      const state = {
+        concept: "hardware",
+        selectedIdx: 0,
+        hwTab: "bay",
+        sumiTheme: "washi",
+        sumiSection: "library",
+        sumiWheelOpen: false,
+        sumiWheelSector: "library",
+        sumiLogsOpen: false,
+        xmbCatIdx: 0,
+        xmbItemIdx: [0, 0, 0, 0],
+        launch: {
+          status: "idle", // idle | launching | running
+          instanceId: null,
+          percent: 0,
+          phase: "Ready",
+          logs: [
+            { text: "[aikido] Ready. Select a cartridge and press Play.", cls: "dim" },
+          ],
+          timers: [],
+        },
+      };
+
+      function clearLaunchTimers() {
+        for (const t of state.launch.timers) clearTimeout(t);
+        state.launch.timers = [];
+      }
+
+      function stopLaunch() {
+        clearLaunchTimers();
+        state.launch.status = "idle";
+        state.launch.percent = 0;
+        state.launch.phase = "Stopped";
+        state.launch.logs.push({ text: "[aikido] Process stopped cleanly (exit code 0).", cls: "warn" });
+        renderAll();
+      }
+
+      function startLaunch(inst) {
+        if (state.launch.status !== "idle") {
+          stopLaunch();
+          return;
+        }
+        clearLaunchTimers();
+        state.launch.status = "launching";
+        state.launch.instanceId = inst.id;
+        state.launch.percent = 8;
+        state.launch.phase = `Verifying Java ${inst.java}...`;
+        state.launch.logs = [
+          { text: `[aikido] Preparing "${inst.name}" (${inst.mc} · ${inst.loader})`, cls: "" },
+          { text: `[jvm] Using Java ${inst.java} · -Xmx${inst.memory}M`, cls: "dim" },
+        ];
+        renderAll();
+
+        const steps = [
+          {
+            delay: 550,
+            percent: 32,
+            phase: "Resolving assets & libraries...",
+            log: `[assets] Verified 3,842 object hashes in 140ms`,
+          },
+          {
+            delay: 1200,
+            percent: 64,
+            phase: `Loading ${inst.loaderShort.toLowerCase()} (${inst.mods} mods)...`,
+            log: `[main/INFO]: Loading Minecraft ${inst.mc} with ${inst.loader}`,
+          },
+          {
+            delay: 2050,
+            percent: 88,
+            phase: "Initializing LWJGL & Sound...",
+            log: `[Render thread/INFO]: Backend library: LWJGL version 3.3.3-snapshot`,
+          },
+          {
+            delay: 2800,
+            percent: 100,
+            phase: "Running",
+            status: "running",
+            log: `[Sound engine/INFO]: OpenAL initialized on CoreAudio`,
+          },
+          {
+            delay: 3450,
+            percent: 100,
+            phase: "Running",
+            status: "running",
+            log: `[Render thread/INFO]: Narrator library loaded · 60 FPS target`,
+          },
+        ];
+
+        for (const step of steps) {
+          const id = setTimeout(() => {
+            if (state.launch.status === "idle") return;
+            state.launch.percent = step.percent;
+            state.launch.phase = step.phase;
+            if (step.status) state.launch.status = step.status;
+            state.launch.logs.push({ text: step.log, cls: "" });
+            renderAll();
+          }, step.delay);
+          state.launch.timers.push(id);
+        }
+      }
+
+      // ================================================================
+      // CONCEPT SWITCHER & HINTS
+      // ================================================================
+      const switcherBtns = Array.from(document.querySelectorAll(".switcher-btn"));
+      const stages = {
+        hardware: document.getElementById("stage-hardware"),
+        sumi: document.getElementById("stage-sumi"),
+        xmb: document.getElementById("stage-xmb"),
+      };
+      const hintBar = document.getElementById("hint-bar");
+
+      function updateHints() {
+        if (state.concept === "hardware") {
+          hintBar.innerHTML = `
+            <span><kbd>←</kbd><kbd>→</kbd> or drag rail</span>
+            <span><kbd>Enter</kbd> Play / Eject</span>
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Switch concept</span>
+          `;
+        } else if (state.concept === "sumi") {
+          hintBar.innerHTML = `
+            <span><kbd>↑</kbd><kbd>↓</kbd> Select</span>
+            <span><kbd>M</kbd> / <kbd>Space</kbd> Wheel menu</span>
+            <span><kbd>Enter</kbd> Launch</span>
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Switch concept</span>
+          `;
+        } else {
+          hintBar.innerHTML = `
+            <span><kbd>←</kbd><kbd>→</kbd> Category</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> or scroll Item</span>
+            <span><kbd>Enter</kbd> Activate</span>
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Switch concept</span>
+          `;
+        }
+      }
+
+      function setConcept(name) {
+        state.concept = name;
+        for (const btn of switcherBtns) {
+          btn.classList.toggle("active", btn.dataset.concept === name);
+        }
+        for (const [k, el] of Object.entries(stages)) {
+          el.classList.toggle("active", k === name);
+        }
+        updateHints();
+        renderAll();
+      }
+
+      for (const btn of switcherBtns) {
+        btn.addEventListener("click", () => setConcept(btn.dataset.concept));
+      }
+
+      // ================================================================
+      // CONCEPT 1: HARDWARE RACK (RAIL + SPRING DRAG + BAY)
+      // ================================================================
+      const CART_PITCH = 244; // 224px card + 20px gap
+      const hwRailShell = document.getElementById("hw-rail-shell");
+      const hwRailTrack = document.getElementById("hw-rail-track");
+      const hwLeftPanel = document.getElementById("hw-left-panel");
+      const hwOled = document.getElementById("hw-oled");
+      const hwLed = document.getElementById("hw-led");
+      const hwStatusText = document.getElementById("hw-status-text");
+      const hwLogCount = document.getElementById("hw-log-count");
+      const hwToggleBtns = Array.from(document.querySelectorAll(".hw-toggle-btn"));
+
+      let hwRailX = -(state.selectedIdx * CART_PITCH + 112);
+      const hwSpring = createSpring(hwRailX, (x) => {
+        hwRailX = x;
+        hwRailTrack.style.transform = `translate3d(${x}px, -50%, 0)`;
+      });
+
+      function snapHwTo(idx, velocity) {
+        const clamped = Math.max(0, Math.min(INSTANCES.length - 1, idx));
+        state.selectedIdx = clamped;
+        const targetX = -(clamped * CART_PITCH + 112);
+        hwSpring.setTarget(targetX, {
+          velocity,
+          config: { damping: 0.86, response: 0.3 },
+        });
+        renderAll();
+      }
+
+      // Drag physics on cartridge rail
+      const hwTracker = createVelocityTracker();
+      let hwDrag = { active: false, pointerId: null, startX: 0, startRailX: 0, moved: false };
+      let hwSuppressClickUntil = 0;
+
+      hwRailShell.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        hwDrag = { active: true, pointerId: e.pointerId, startX: e.clientX, startRailX: hwSpring.getValue(), moved: false };
+        hwSpring.stop();
+        hwTracker.reset();
+        hwTracker.push(e.clientX);
+      });
+
+      hwRailShell.addEventListener("pointermove", (e) => {
+        if (!hwDrag.active || hwDrag.pointerId !== e.pointerId) return;
+        const dx = e.clientX - hwDrag.startX;
+        if (!hwDrag.moved && Math.abs(dx) > 6) {
+          hwDrag.moved = true;
+          try { hwRailShell.setPointerCapture(e.pointerId); } catch {}
+        }
+        if (!hwDrag.moved) return;
+
+        const minX = -((INSTANCES.length - 1) * CART_PITCH + 112);
+        const maxX = -112;
+        let raw = hwDrag.startRailX + dx;
+        if (raw > maxX) raw = maxX + rubberband(raw - maxX, 260, 0.55);
+        else if (raw < minX) raw = minX + rubberband(raw - minX, 260, 0.55);
+        hwSpring.jump(raw);
+        hwTracker.push(e.clientX);
+      });
+
+      function endHwDrag(e) {
+        if (!hwDrag.active || hwDrag.pointerId !== e.pointerId) return;
+        hwDrag.active = false;
+        try { if (hwRailShell.hasPointerCapture(e.pointerId)) hwRailShell.releasePointerCapture(e.pointerId); } catch {}
+        if (!hwDrag.moved) return;
+        hwSuppressClickUntil = performance.now() + 80;
+        const vx = hwTracker.velocity();
+        const projected = hwSpring.getValue() + project(vx, 0.992);
+        const idx = Math.round((-projected - 112) / CART_PITCH);
+        snapHwTo(idx, vx);
+      }
+      hwRailShell.addEventListener("pointerup", endHwDrag);
+      hwRailShell.addEventListener("pointercancel", endHwDrag);
+
+      for (const btn of hwToggleBtns) {
+        btn.addEventListener("click", () => {
+          state.hwTab = btn.dataset.hwTab;
+          for (const b of hwToggleBtns) b.classList.toggle("active", b.dataset.hwTab === state.hwTab);
+          renderHardware();
+        });
+      }
+
+      function renderHardware() {
+        const inst = INSTANCES[state.selectedIdx];
+        const isLaunching = state.launch.status === "launching";
+        const isRunning = state.launch.status === "running";
+
+        hwLed.className = "hw-led-dot" + (isLaunching ? " loading" : isRunning ? " running" : "");
+        hwStatusText.textContent = isLaunching ? "LOADING" : isRunning ? "ACTIVE" : "READY";
+
+        hwRailTrack.innerHTML = INSTANCES.map((item, i) => `
+          <div class="hw-cartridge ${i === state.selectedIdx ? "selected" : ""}" data-cart-idx="${i}">
+            <div class="hw-cart-grip"><span></span><span></span><span></span></div>
+            <div class="hw-cart-top">
+              <span>${item.serial}</span>
+              <span>•</span>
+              <span>${item.loaderShort}</span>
+            </div>
+            <div class="hw-cart-strip" style="background:${item.accent};"></div>
+            <div class="hw-cart-title">${item.name}</div>
+            <div class="hw-cart-meta tabular">
+              <span>MC ${item.mc}</span>
+              <span>${item.mods} MODS</span>
+            </div>
+          </div>
+        `).join("");
+
+        for (const el of hwRailTrack.querySelectorAll("[data-cart-idx]")) {
+          el.addEventListener("click", () => {
+            if (performance.now() < hwSuppressClickUntil) return;
+            snapHwTo(Number(el.dataset.cartIdx), 0);
+          });
+        }
+
+        if (state.hwTab === "bay") {
+          const litCount = Math.round((state.launch.percent / 100) * 20);
+          const bars = Array.from({ length: 20 }, (_, i) => {
+            const lit = i < litCount;
+            const hot = lit && i >= 15;
+            return `<div class="hw-meter-bar ${lit ? "lit" : ""} ${hot ? "hot" : ""}"></div>`;
+          }).join("");
+          const btnLabel = state.launch.status === "idle" ? "PLAY" : "EJECT";
+          hwLeftPanel.innerHTML = `
+            <div class="hw-bay-head">
+              <div>
+                <div class="hw-bay-label">DECK BAY // ${inst.serial}</div>
+                <h2 class="hw-bay-name">${inst.name}</h2>
+              </div>
+              <button id="hw-play-btn" class="hw-play-key ${state.launch.status !== "idle" ? "eject" : ""}">${btnLabel}</button>
+            </div>
+            <div class="hw-telemetry-grid">
+              <div class="hw-stat-cell"><div class="hw-stat-k">VERSION</div><div class="hw-stat-v tabular">${inst.mc}</div></div>
+              <div class="hw-stat-cell"><div class="hw-stat-k">MEMORY</div><div class="hw-stat-v tabular">${inst.memory}M</div></div>
+              <div class="hw-stat-cell"><div class="hw-stat-k">JAVA</div><div class="hw-stat-v tabular">JDK ${inst.java}</div></div>
+              <div class="hw-stat-cell"><div class="hw-stat-k">MODS</div><div class="hw-stat-v tabular">${inst.mods}</div></div>
+            </div>
+            <div class="hw-meter-wrap">
+              <div class="hw-meter-head tabular">
+                <span>${state.launch.phase}</span>
+                <span>${state.launch.percent}%</span>
+              </div>
+              <div class="hw-meter-bars">${bars}</div>
+            </div>
+          `;
+          document.getElementById("hw-play-btn").addEventListener("click", () => startLaunch(inst));
+        } else if (state.hwTab === "mods") {
+          hwLeftPanel.innerHTML = `
+            <div class="hw-bay-label">MODS RACK // ${inst.mc} (${inst.loaderShort})</div>
+            <div class="hw-sublist">
+              ${MODS_CATALOG.map((m) => `
+                <div class="hw-subrow">
+                  <div>
+                    <div style="font-weight:600;color:#f3f1ea;">${m.name}</div>
+                    <div class="mono" style="font-size:10px;color:#8b919d;">${m.author} · ${m.downloads}</div>
+                  </div>
+                  <button class="hw-toggle-btn ${m.installed ? "active" : ""}" data-hw-mod="${m.id}">
+                    ${m.installed ? "ARMED" : "LOAD"}
+                  </button>
+                </div>
+              `).join("")}
+            </div>
+          `;
+          for (const b of hwLeftPanel.querySelectorAll("[data-hw-mod]")) {
+            b.addEventListener("click", () => {
+              const m = MODS_CATALOG.find((x) => x.id === b.dataset.hwMod);
+              if (m) { m.installed = !m.installed; renderHardware(); }
+            });
+          }
+        } else {
+          hwLeftPanel.innerHTML = `
+            <div class="hw-bay-label">SYSTEM // CONFIGURATION</div>
+            <div class="hw-sublist">
+              ${SETTINGS_ITEMS.map((s) => `
+                <div class="hw-subrow">
+                  <span style="color:#9ca3af;">${s.title}</span>
+                  <span class="mono" style="font-size:11px;color:#e8e6df;">${s.value}</span>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+
+        hwLogCount.textContent = `${state.launch.logs.length} LINES`;
+        hwOled.innerHTML = state.launch.logs
+          .map((l) => `<div class="hw-oled-line ${l.cls}">${escapeHtml(l.text)}</div>`)
+          .join("");
+        hwOled.scrollTop = hwOled.scrollHeight;
+      }
+
+      // ================================================================
+      // CONCEPT 2: SUMI INK & WASHI + RADIAL WHEEL
+      // ================================================================
+      const sumiStage = document.getElementById("stage-sumi");
+      const sumiBody = document.getElementById("sumi-body");
+      const sumiCrumb = document.getElementById("sumi-crumb");
+      const sumiThemeBtn = document.getElementById("sumi-theme-btn");
+      const sumiWheelBtn = document.getElementById("sumi-wheel-btn");
+      const sumiWheelBackdrop = document.getElementById("sumi-wheel-backdrop");
+      const sumiWheelEl = document.getElementById("sumi-wheel");
+      const sumiSectorBtns = Array.from(sumiWheelEl.querySelectorAll("[data-sector]"));
+
+      let wheelScale = 0.85;
+      const wheelSpring = createSpring(0.85, (s) => {
+        wheelScale = s;
+        const op = Math.max(0, Math.min(1, (s - 0.82) / 0.18));
+        sumiWheelEl.style.transform = `scale(${s.toFixed(3)})`;
+        sumiWheelEl.style.opacity = op.toFixed(3);
+      });
+
+      function openSumiWheel() {
+        state.sumiWheelOpen = true;
+        state.sumiWheelSector = state.sumiSection;
+        sumiWheelBackdrop.classList.add("open");
+        wheelSpring.setTarget(1, { config: { damping: 0.84, response: 0.28 } });
+        highlightSumiSector();
+      }
+
+      function closeSumiWheel(commit = false) {
+        if (commit) state.sumiSection = state.sumiWheelSector;
+        state.sumiWheelOpen = false;
+        sumiWheelBackdrop.classList.remove("open");
+        wheelSpring.setTarget(0.85, { config: { damping: 1.0, response: 0.2 } });
+        renderSumi();
+      }
+
+      function highlightSumiSector() {
+        for (const btn of sumiSectorBtns) {
+          btn.classList.toggle("highlighted", btn.dataset.sector === state.sumiWheelSector);
+        }
+      }
+
+      sumiThemeBtn.addEventListener("click", () => {
+        state.sumiTheme = state.sumiTheme === "washi" ? "sumi" : "washi";
+        sumiStage.classList.toggle("dark", state.sumiTheme === "sumi");
+        sumiThemeBtn.textContent = state.sumiTheme === "washi" ? "Ink: Washi" : "Ink: Sumi";
+      });
+
+      sumiWheelBtn.addEventListener("click", () => {
+        if (state.sumiWheelOpen) closeSumiWheel(false);
+        else openSumiWheel();
+      });
+
+      sumiWheelBackdrop.addEventListener("click", (e) => {
+        if (e.target === sumiWheelBackdrop) closeSumiWheel(false);
+      });
+
+      sumiWheelEl.addEventListener("pointermove", (e) => {
+        const rect = sumiWheelEl.getBoundingClientRect();
+        const dx = e.clientX - (rect.left + rect.width / 2);
+        const dy = e.clientY - (rect.top + rect.height / 2);
+        if (Math.hypot(dx, dy) < 34) return;
+        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+        if (angle >= -135 && angle < -45) state.sumiWheelSector = "library";
+        else if (angle >= -45 && angle < 45) state.sumiWheelSector = "mods";
+        else if (angle >= 45 && angle < 135) state.sumiWheelSector = "settings";
+        else state.sumiWheelSector = "accounts";
+        highlightSumiSector();
+      });
+
+      for (const btn of sumiSectorBtns) {
+        btn.addEventListener("click", () => {
+          state.sumiWheelSector = btn.dataset.sector;
+          closeSumiWheel(true);
+        });
+      }
+
+      function renderSumi() {
+        const sec = state.sumiSection;
+        sumiCrumb.textContent = `/ ${sec.charAt(0).toUpperCase() + sec.slice(1)}`;
+
+        if (sec === "library") {
+          const inst = INSTANCES[state.selectedIdx];
+          sumiBody.innerHTML = `
+            <div class="sumi-index">
+              ${INSTANCES.map((item, i) => `
+                <button class="sumi-index-item ${i === state.selectedIdx ? "active" : ""}" data-sumi-idx="${i}">
+                  <span class="sumi-item-name">${item.name}</span>
+                  <span class="sumi-item-sub tabular">${item.mc} · ${item.loader}</span>
+                </button>
+              `).join("")}
+            </div>
+            <div class="sumi-focal">
+              <div>
+                <div class="sumi-focal-kicker">${inst.serial} · Last played ${inst.played}</div>
+                <h2 class="sumi-focal-title">${inst.name}</h2>
+                <div class="sumi-specs">
+                  <div class="sumi-spec"><span class="sumi-spec-label">Version</span><span class="sumi-spec-val tabular">${inst.mc}</span></div>
+                  <div class="sumi-spec"><span class="sumi-spec-label">Loader</span><span class="sumi-spec-val">${inst.loader}</span></div>
+                  <div class="sumi-spec"><span class="sumi-spec-label">Memory</span><span class="sumi-spec-val tabular">${inst.memory} MB</span></div>
+                  <div class="sumi-spec"><span class="sumi-spec-label">Mods</span><span class="sumi-spec-val tabular">${inst.mods}</span></div>
+                </div>
+                <div class="sumi-action-row">
+                  <button id="sumi-play-btn" class="sumi-hanko">${state.launch.status === "idle" ? "Play" : "Stop"}</button>
+                  <div class="sumi-ink-progress">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sumi-muted);">
+                      <span>${state.launch.phase}</span>
+                      <span class="tabular">${state.launch.percent}%</span>
+                    </div>
+                    <div class="sumi-ink-track"><div class="sumi-ink-fill" style="width:${state.launch.percent}%;"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="sumi-log-drawer">
+                <button id="sumi-log-toggle" class="sumi-pill-btn">
+                  ${state.sumiLogsOpen ? "Hide Output" : `Output (${state.launch.logs.length})`}
+                </button>
+                ${state.sumiLogsOpen ? `<div class="sumi-log-box">${state.launch.logs.map((l) => `<div>${escapeHtml(l.text)}</div>`).join("")}</div>` : ""}
+              </div>
+            </div>
+          `;
+          for (const b of sumiBody.querySelectorAll("[data-sumi-idx]")) {
+            b.addEventListener("click", () => { state.selectedIdx = Number(b.dataset.sumiIdx); renderAll(); });
+          }
+          document.getElementById("sumi-play-btn").addEventListener("click", () => startLaunch(inst));
+          document.getElementById("sumi-log-toggle").addEventListener("click", () => {
+            state.sumiLogsOpen = !state.sumiLogsOpen;
+            renderSumi();
+          });
+        } else if (sec === "mods") {
+          sumiBody.innerHTML = `
+            <div class="sumi-index">
+              ${MODS_CATALOG.map((m) => `
+                <div class="sumi-index-item active" style="cursor:default;">
+                  <span class="sumi-item-name">${m.name}</span>
+                  <span class="sumi-item-sub">by ${m.author} · ${m.downloads}</span>
+                </div>
+              `).join("")}
+            </div>
+            <div class="sumi-focal">
+              <div>
+                <div class="sumi-focal-kicker">Curated Mod Index</div>
+                <h2 class="sumi-focal-title">Mods for ${INSTANCES[state.selectedIdx].name}</h2>
+                <div style="margin-top:20px;display:flex;flex-direction:column;border-top:1px solid var(--sumi-rule);">
+                  ${MODS_CATALOG.map((m) => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--sumi-rule);">
+                      <div>
+                        <div style="font-weight:600;font-size:14px;">${m.name}</div>
+                        <div style="font-size:12px;color:var(--sumi-muted);">${m.desc}</div>
+                      </div>
+                      <button class="sumi-pill-btn" data-sumi-mod="${m.id}">${m.installed ? "Installed" : "Install"}</button>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+          for (const b of sumiBody.querySelectorAll("[data-sumi-mod]")) {
+            b.addEventListener("click", () => {
+              const m = MODS_CATALOG.find((x) => x.id === b.dataset.sumiMod);
+              if (m) { m.installed = !m.installed; renderSumi(); }
+            });
+          }
+        } else if (sec === "accounts") {
+          const acct = ACCOUNTS[0];
+          sumiBody.innerHTML = `
+            <div class="sumi-index">
+              <div class="sumi-index-item active"><span class="sumi-item-name">${acct.username}</span><span class="sumi-item-sub">${acct.provider} · Default</span></div>
+            </div>
+            <div class="sumi-focal">
+              <div>
+                <div class="sumi-focal-kicker">Identity</div>
+                <h2 class="sumi-focal-title">${acct.username}</h2>
+                <p class="mono" style="margin-top:16px;font-size:12px;color:var(--sumi-muted);">${acct.uuid}</p>
+              </div>
+            </div>
+          `;
+        } else {
+          sumiBody.innerHTML = `
+            <div class="sumi-index">
+              ${SETTINGS_ITEMS.map((s) => `<div class="sumi-index-item active"><span class="sumi-item-name">${s.title}</span><span class="sumi-item-sub">${s.value}</span></div>`).join("")}
+            </div>
+            <div class="sumi-focal">
+              <div>
+                <div class="sumi-focal-kicker">System</div>
+                <h2 class="sumi-focal-title">Preferences</h2>
+                <div style="margin-top:20px;border-top:1px solid var(--sumi-rule);">
+                  ${SETTINGS_ITEMS.map((s) => `
+                    <div style="padding:14px 0;border-bottom:1px solid var(--sumi-rule);">
+                      <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:600;"><span>${s.title}</span><span class="mono" style="font-size:12px;color:var(--sumi-muted);">${s.value}</span></div>
+                      <div style="margin-top:4px;font-size:12px;color:var(--sumi-muted);">${s.detail}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // ================================================================
+      // CONCEPT 3: MODERN XMB (CROSS MEDIA BAR + AMBIENT WAVE)
+      // ================================================================
+      const XMB_CATS = [
+        { id: "library", label: "Library", glyph: "⊞" },
+        { id: "mods", label: "Mods", glyph: "◈" },
+        { id: "accounts", label: "Accounts", glyph: "◉" },
+        { id: "settings", label: "Settings", glyph: "⚙" },
+      ];
+      const XMB_PITCH_X = 140;
+      const XMB_PITCH_Y = 72;
+
+      const xmbCatTrack = document.getElementById("xmb-cat-track");
+      const xmbItemTrack = document.getElementById("xmb-item-track");
+      const xmbDetailPanel = document.getElementById("xmb-detail-panel");
+      const xmbCanvas = document.getElementById("xmb-canvas");
+      const xmbCtx = xmbCanvas.getContext("2d");
+
+      const xmbSpringX = createSpring(0, (x) => {
+        xmbCatTrack.style.transform = `translate3d(${x}px, 0, 0)`;
+      });
+      const xmbSpringY = createSpring(0, (y) => {
+        xmbItemTrack.style.transform = `translate3d(0, ${y}px, 0)`;
+      });
+
+      function getXmbItems(catIdx) {
+        if (catIdx === 0) return INSTANCES;
+        if (catIdx === 1) return MODS_CATALOG;
+        if (catIdx === 2) return ACCOUNTS;
+        return SETTINGS_ITEMS;
+      }
+
+      function moveXmbCat(nextIdx) {
+        const c = Math.max(0, Math.min(XMB_CATS.length - 1, nextIdx));
+        state.xmbCatIdx = c;
+        xmbSpringX.setTarget(-c * XMB_PITCH_X, { config: { damping: 1.0, response: 0.28 } });
+        xmbSpringY.setTarget(-state.xmbItemIdx[c] * XMB_PITCH_Y, { config: { damping: 1.0, response: 0.28 } });
+        renderXmb();
+      }
+
+      function moveXmbItem(nextIdx) {
+        const c = state.xmbCatIdx;
+        const list = getXmbItems(c);
+        const clamped = Math.max(0, Math.min(list.length - 1, nextIdx));
+        state.xmbItemIdx[c] = clamped;
+        if (c === 0) state.selectedIdx = clamped;
+        xmbSpringY.setTarget(-clamped * XMB_PITCH_Y, { config: { damping: 1.0, response: 0.26 } });
+        renderXmb();
+      }
+
+      let xmbWheelLock = 0;
+      document.getElementById("stage-xmb").addEventListener("wheel", (e) => {
+        if (state.concept !== "xmb") return;
+        const now = performance.now();
+        if (now - xmbWheelLock < 110) return;
+        if (Math.abs(e.deltaY) > 12) {
+          xmbWheelLock = now;
+          moveXmbItem(state.xmbItemIdx[state.xmbCatIdx] + (e.deltaY > 0 ? 1 : -1));
+        }
+      }, { passive: true });
+
+      function renderXmb() {
+        const c = state.xmbCatIdx;
+        const itemIdx = state.xmbItemIdx[c];
+        const items = getXmbItems(c);
+
+        xmbCatTrack.innerHTML = XMB_CATS.map((cat, idx) => `
+          <button class="xmb-cat-node ${idx === c ? "active" : ""}" data-xmb-cat="${idx}">
+            <span style="font-size:24px;line-height:1;">${cat.glyph}</span>
+            <span class="xmb-cat-label">${cat.label}</span>
+          </button>
+        `).join("");
+
+        for (const el of xmbCatTrack.querySelectorAll("[data-xmb-cat]")) {
+          el.addEventListener("click", () => moveXmbCat(Number(el.dataset.xmbCat)));
+        }
+
+        xmbItemTrack.innerHTML = items.map((it, idx) => {
+          let label = it.name || it.username || it.title;
+          let sub = c === 0 ? `${it.mc} · ${it.loader}` : c === 1 ? `${it.author} · ${it.downloads}` : c === 2 ? it.provider : it.value;
+          let badge = c === 0 ? (it.loader === "Vanilla" ? "V" : "F") : c === 1 ? "M" : c === 2 ? "A" : "S";
+          let tint = it.accent || "#14b8a6";
+          return `
+            <button class="xmb-item-node ${idx === itemIdx ? "active" : ""}" data-xmb-item="${idx}">
+              <div class="xmb-item-badge" style="background:${tint}24;color:${tint};border:1px solid ${tint}44;">${badge}</div>
+              <div style="min-width:0;">
+                <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${label}</div>
+                <div class="tabular" style="font-size:11px;color:rgba(243,245,250,0.6);">${sub}</div>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        for (const el of xmbItemTrack.querySelectorAll("[data-xmb-item]")) {
+          el.addEventListener("click", () => moveXmbItem(Number(el.dataset.xmbItem)));
+        }
+
+        const focused = items[itemIdx];
+        if (c === 0) {
+          xmbDetailPanel.innerHTML = `
+            <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(243,245,250,0.55);">Instance · Played ${focused.played}</div>
+            <h2 class="xmb-detail-title">${focused.name}</h2>
+            <div class="xmb-pills tabular">
+              <span class="xmb-pill">Minecraft ${focused.mc}</span>
+              <span class="xmb-pill">${focused.loader}</span>
+              <span class="xmb-pill">${focused.memory} MB</span>
+              <span class="xmb-pill">Java ${focused.java}</span>
+              <span class="xmb-pill">${focused.mods} mods</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <button id="xmb-play-btn" class="xmb-play-btn">${state.launch.status === "idle" ? "▶ Play" : "■ Stop"}</button>
+              <span class="tabular" style="font-size:13px;color:rgba(243,245,250,0.75);">${state.launch.phase} (${state.launch.percent}%)</span>
+            </div>
+            ${state.launch.status !== "idle" ? `
+              <div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+                <div style="height:100%;width:${state.launch.percent}%;background:${focused.accent};transition:width 150ms ease;"></div>
+              </div>
+              <div class="xmb-log-tail">${state.launch.logs.slice(-5).map((l) => `<div>${escapeHtml(l.text)}</div>`).join("")}</div>
+            ` : ""}
+          `;
+          document.getElementById("xmb-play-btn").addEventListener("click", () => startLaunch(focused));
+        } else if (c === 1) {
+          xmbDetailPanel.innerHTML = `
+            <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(243,245,250,0.55);">Modrinth · ${focused.downloads} downloads</div>
+            <h2 class="xmb-detail-title">${focused.name}</h2>
+            <p style="margin:0;font-size:14px;line-height:1.5;color:rgba(243,245,250,0.75);">${focused.desc}</p>
+            <button id="xmb-mod-btn" class="xmb-play-btn">${focused.installed ? "✓ Installed (Remove)" : "↓ Install to " + INSTANCES[state.selectedIdx].name}</button>
+          `;
+          document.getElementById("xmb-mod-btn").addEventListener("click", () => {
+            focused.installed = !focused.installed;
+            renderXmb();
+          });
+        } else if (c === 2) {
+          xmbDetailPanel.innerHTML = `
+            <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(243,245,250,0.55);">Microsoft Account</div>
+            <h2 class="xmb-detail-title">${focused.username}</h2>
+            <div class="xmb-pills"><span class="xmb-pill mono">${focused.uuid}</span><span class="xmb-pill">Default</span></div>
+          `;
+        } else {
+          xmbDetailPanel.innerHTML = `
+            <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(243,245,250,0.55);">System</div>
+            <h2 class="xmb-detail-title">${focused.title}</h2>
+            <div class="xmb-pills"><span class="xmb-pill mono">${focused.value}</span></div>
+            <p style="margin:0;font-size:14px;line-height:1.5;color:rgba(243,245,250,0.72);">${focused.detail}</p>
+          `;
+        }
+      }
+
+      // Ambient sine ribbon loop for XMB
+      let waveTime = 0;
+      function drawXmbWave() {
+        const w = xmbCanvas.width = window.innerWidth;
+        const h = xmbCanvas.height = window.innerHeight;
+        const inst = INSTANCES[state.selectedIdx];
+        const grad = xmbCtx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, "#090b10");
+        grad.addColorStop(1, "#0d121c");
+        xmbCtx.fillStyle = grad;
+        xmbCtx.fillRect(0, 0, w, h);
+
+        xmbCtx.save();
+        for (let r = 0; r < 3; r++) {
+          xmbCtx.beginPath();
+          const baseY = h * (0.42 + r * 0.09);
+          for (let x = 0; x <= w; x += 24) {
+            const y = baseY + Math.sin(x * 0.0032 + waveTime + r * 1.1) * (36 + r * 14) + Math.cos(x * 0.0018 - waveTime * 0.7) * 20;
+            if (x === 0) xmbCtx.moveTo(x, y);
+            else xmbCtx.lineTo(x, y);
+          }
+          xmbCtx.strokeStyle = inst.accent;
+          xmbCtx.globalAlpha = 0.14 - r * 0.03;
+          xmbCtx.lineWidth = 2.5 - r * 0.5;
+          xmbCtx.stroke();
+        }
+        xmbCtx.restore();
+
+        if (!reducedMotion()) {
+          waveTime += 0.012;
+          requestAnimationFrame(drawXmbWave);
+        }
+      }
+      drawXmbWave();
+
+      // ================================================================
+      // GLOBAL KEYBOARD NAVIGATION
+      // ================================================================
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "1") { setConcept("hardware"); return; }
+        if (e.key === "2") { setConcept("sumi"); return; }
+        if (e.key === "3") { setConcept("xmb"); return; }
+
+        if (state.concept === "hardware") {
+          if (e.key === "ArrowLeft") { e.preventDefault(); snapHwTo(state.selectedIdx - 1, 0); }
+          else if (e.key === "ArrowRight") { e.preventDefault(); snapHwTo(state.selectedIdx + 1, 0); }
+          else if (e.key === "Enter") { e.preventDefault(); startLaunch(INSTANCES[state.selectedIdx]); }
+        } else if (state.concept === "sumi") {
+          if (e.key.toLowerCase() === "m" || e.key === " ") {
+            e.preventDefault();
+            if (state.sumiWheelOpen) closeSumiWheel(true);
+            else openSumiWheel();
+            return;
+          }
+          if (e.key === "Escape" && state.sumiWheelOpen) {
+            e.preventDefault();
+            closeSumiWheel(false);
+            return;
+          }
+          if (state.sumiWheelOpen) {
+            if (e.key === "ArrowUp") state.sumiWheelSector = "library";
+            else if (e.key === "ArrowRight") state.sumiWheelSector = "mods";
+            else if (e.key === "ArrowDown") state.sumiWheelSector = "settings";
+            else if (e.key === "ArrowLeft") state.sumiWheelSector = "accounts";
+            else if (e.key === "Enter") { closeSumiWheel(true); return; }
+            highlightSumiSector();
+            return;
+          }
+          if (state.sumiSection === "library") {
+            if (e.key === "ArrowUp") { e.preventDefault(); state.selectedIdx = Math.max(0, state.selectedIdx - 1); renderAll(); }
+            else if (e.key === "ArrowDown") { e.preventDefault(); state.selectedIdx = Math.min(INSTANCES.length - 1, state.selectedIdx + 1); renderAll(); }
+            else if (e.key === "Enter") { e.preventDefault(); startLaunch(INSTANCES[state.selectedIdx]); }
+          }
+        } else if (state.concept === "xmb") {
+          if (e.key === "ArrowLeft") { e.preventDefault(); moveXmbCat(state.xmbCatIdx - 1); }
+          else if (e.key === "ArrowRight") { e.preventDefault(); moveXmbCat(state.xmbCatIdx + 1); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); moveXmbItem(state.xmbItemIdx[state.xmbCatIdx] - 1); }
+          else if (e.key === "ArrowDown") { e.preventDefault(); moveXmbItem(state.xmbItemIdx[state.xmbCatIdx] + 1); }
+          else if (e.key === "Enter") {
+            e.preventDefault();
+            if (state.xmbCatIdx === 0) startLaunch(INSTANCES[state.xmbItemIdx[0]]);
+            else if (state.xmbCatIdx === 1) {
+              const m = MODS_CATALOG[state.xmbItemIdx[1]];
+              m.installed = !m.installed;
+              renderXmb();
+            }
+          }
+        }
+      });
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function renderAll() {
+        renderHardware();
+        renderSumi();
+        renderXmb();
+      }
+
+      // Initialize positions and UI
+      hwSpring.jump(-(state.selectedIdx * CART_PITCH + 112));
+      xmbSpringX.jump(0);
+      xmbSpringY.jump(0);
+      updateHints();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

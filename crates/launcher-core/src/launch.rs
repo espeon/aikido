@@ -158,11 +158,14 @@ fn jvm_substitute(
     config: &LaunchConfig,
     classpath: &str,
 ) -> Option<String> {
+    let sep = if cfg!(target_os = "windows") { ";" } else { ":" };
     let arg = arg
         .replace("${classpath}", classpath)
+        .replace("${classpath_separator}", sep)
         .replace("${natives_directory}", &config.native_dir.display().to_string())
         .replace("${library_directory}", &config.library_dir.display().to_string())
-        .replace("${launcher_name}", "kidomc")
+        .replace("${version_name}", &config.version_name)
+        .replace("${launcher_name}", "aikido")
         .replace("${launcher_version}", "0.1.0");
 
     if arg.contains("${") && arg.contains('}') {
@@ -284,16 +287,54 @@ pub struct PhaseProgress {
     pub percent: u8,
 }
 
+fn merge_loader_profile(
+    version_manifest: &mut VersionManifest,
+    profile: &serde_json::Value,
+) {
+    if let Some(libs) = profile.get("libraries").and_then(|v| v.as_array()) {
+        for lib in libs {
+            if let Some(converted) =
+                crate::loaders::fabric::fabric_library_to_vanilla_format(lib)
+            {
+                version_manifest.libraries.push(converted);
+            } else if lib.get("downloads").is_some() {
+                version_manifest.libraries.push(lib.clone());
+            }
+        }
+    }
+
+    if let Some(main_class) = profile.get("mainClass").and_then(|v| v.as_str()) {
+        version_manifest.main_class = main_class.to_string();
+    }
+
+    if let Some(extra_args) = profile.get("arguments") {
+        let target = version_manifest
+            .arguments
+            .get_or_insert_with(|| crate::manifest::Arguments {
+                game: Vec::new(),
+                jvm: Vec::new(),
+            });
+        if let Some(jvm_arr) = extra_args.get("jvm").and_then(|v| v.as_array()) {
+            target.jvm.extend(jvm_arr.iter().cloned());
+        }
+        if let Some(game_arr) = extra_args.get("game").and_then(|v| v.as_array()) {
+            target.game.extend(game_arr.iter().cloned());
+        }
+    }
+}
+
 pub async fn launch_vanilla(
     client: &reqwest::Client,
     paths: &crate::LauncherPaths,
     version: &str,
     memory_mb: u32,
     account: Option<&crate::auth::MicrosoftAccount>,
-    fabric_loader_version: Option<&str>,
+    loader: &crate::instance::LoaderInfo,
     game_dir: &std::path::Path,
+    pre_launch_command: Option<&str>,
     progress_tx: mpsc::UnboundedSender<PhaseProgress>,
 ) -> Result<LaunchHandle> {
+    use crate::instance::LoaderInfo;
     use crate::{assets, download, jvm, libraries, manifest};
 
     let v2 = manifest::fetch_version_manifest_v2(
@@ -310,31 +351,6 @@ pub async fn launch_vanilla(
         &paths.meta_dir().join("versions"),
     )
     .await?;
-
-    if let Some(loader_ver) = fabric_loader_version {
-        info!("merging fabric loader {} for mc {}", loader_ver, version);
-        let fabric_profile = crate::loaders::fabric::get_profile_json(
-            client, version, loader_ver,
-        )
-        .await?;
-
-        if let Some(fabric_libs) = fabric_profile.get("libraries").and_then(|v| v.as_array()) {
-            for lib in fabric_libs {
-                if let Some(converted) =
-                    crate::loaders::fabric::fabric_library_to_vanilla_format(lib)
-                {
-                    version_manifest.libraries.push(converted);
-                }
-            }
-        }
-
-        if let Some(main_class) = fabric_profile
-            .get("mainClass")
-            .and_then(|v| v.as_str())
-        {
-            version_manifest.main_class = main_class.to_string();
-        }
-    }
 
     let required_java = version_manifest
         .java_version
@@ -356,6 +372,56 @@ pub async fn launch_vanilla(
     let jvm = jvm_handle.await.map_err(|e| {
         crate::Error::Other(format!("jvm task panicked: {}", e))
     })??;
+
+    let client_jar_path = paths
+        .meta_dir()
+        .join("versions")
+        .join(format!("{}.jar", version));
+    let client_downloader = download::Downloader::new(client.clone());
+    client_downloader
+        .download(
+            &version_manifest.downloads.client.url,
+            &client_jar_path,
+            Some(&version_manifest.downloads.client.sha1),
+        )
+        .await?;
+
+    match loader {
+        LoaderInfo::Vanilla => {}
+        LoaderInfo::Fabric { loader_version } => {
+            info!("merging fabric loader {} for mc {}", loader_version, version);
+            let profile =
+                crate::loaders::fabric::get_profile_json(client, version, loader_version)
+                    .await?;
+            merge_loader_profile(&mut version_manifest, &profile);
+        }
+        LoaderInfo::Quilt { loader_version } => {
+            info!("merging quilt loader {} for mc {}", loader_version, version);
+            let profile =
+                crate::loaders::quilt::get_profile_json(client, version, loader_version)
+                    .await?;
+            merge_loader_profile(&mut version_manifest, &profile);
+        }
+        LoaderInfo::NeoForge { loader_version } => {
+            info!("preparing neoforge {} for mc {}", loader_version, version);
+            let _ = progress_tx.send(PhaseProgress {
+                label: "neoforge".into(),
+                completed: 0,
+                total: 0,
+                percent: 0,
+            });
+            let profile = crate::loaders::neoforge::ensure_neoforge_installed(
+                client,
+                paths,
+                version,
+                loader_version,
+                &jvm.java_binary,
+                &client_jar_path,
+            )
+            .await?;
+            merge_loader_profile(&mut version_manifest, &profile);
+        }
+    }
 
     let libs = libraries::parse_libraries(&version_manifest.libraries)?;
     let lib_count = libraries::count_downloads(&libs);
@@ -382,19 +448,6 @@ pub async fn launch_vanilla(
     let resolved = libs_handle.await.map_err(|e| {
         crate::Error::Other(format!("library task panicked: {}", e))
     })??;
-
-    let client_jar_path = paths
-        .meta_dir()
-        .join("versions")
-        .join(format!("{}.jar", version));
-    let client_downloader = download::Downloader::new(client.clone());
-    client_downloader
-        .download(
-            &version_manifest.downloads.client.url,
-            &client_jar_path,
-            Some(&version_manifest.downloads.client.sha1),
-        )
-        .await?;
 
     let asset_index_info = &version_manifest.asset_index;
     let asset_index = assets::fetch_asset_index(
@@ -434,8 +487,42 @@ pub async fn launch_vanilla(
     tokio::fs::create_dir_all(&game_dir).await?;
     tokio::fs::create_dir_all(game_dir.join("logs")).await?;
 
+    if let Some(cmd_str) = pre_launch_command.map(str::trim).filter(|s| !s.is_empty()) {
+        info!("running pre-launch command in {}: {}", game_dir.display(), cmd_str);
+        let _ = progress_tx.send(PhaseProgress {
+            label: "pre-launch".into(),
+            completed: 0,
+            total: 0,
+            percent: 0,
+        });
+
+        let inst_dir = game_dir.parent().unwrap_or(&game_dir);
+        let output = tokio::process::Command::new("sh")
+            .arg("-c")
+            .arg(cmd_str)
+            .current_dir(&game_dir)
+            .env("INST_JAVA", &jvm.java_binary)
+            .env("INST_MC_DIR", &game_dir)
+            .env("INST_DIR", inst_dir)
+            .output()
+            .await?;
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            return Err(crate::Error::Launch(format!(
+                "pre-launch command failed (code {:?}): {}\n{}",
+                output.status.code(),
+                stderr.trim(),
+                stdout.trim()
+            )));
+        }
+    }
+
     let mut classpath = resolved.classpath.clone();
-    classpath.push(client_jar_path);
+    if !matches!(loader, LoaderInfo::NeoForge { .. }) {
+        classpath.push(client_jar_path);
+    }
 
     let (auth_player_name, auth_uuid, auth_token, auth_xuid, user_type) =
         match account {

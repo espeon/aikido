@@ -11,7 +11,7 @@ async fn main() {
 
     if do_login {
         let client = reqwest::Client::builder()
-            .user_agent("kidomc/0.1.0")
+            .user_agent("aikido/0.1.0")
             .timeout(std::time::Duration::from_secs(60))
             .build()
             .expect("failed to build http client");
@@ -27,7 +27,7 @@ async fn main() {
 
     let paths = launcher_core::default_paths();
     let client = reqwest::Client::builder()
-        .user_agent("kidomc/0.1.0")
+        .user_agent("aikido/0.1.0")
         .timeout(std::time::Duration::from_secs(30))
         .build()
         .expect("failed to build http client");
@@ -45,8 +45,9 @@ async fn main() {
         &version,
         memory_mb,
         account.as_ref(),
-        None,
+        &launcher_core::instance::LoaderInfo::Vanilla,
         &game_dir,
+        None,
         progress_tx,
     );
 

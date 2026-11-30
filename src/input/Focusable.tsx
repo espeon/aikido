@@ -23,7 +23,7 @@ export function Focusable(props: FocusableProps) {
   return (
     <div
       ref={ref}
-      class={`${props.class ?? ""} ${isFocused() ? props.focusedClass ?? "ring-2 ring-ring" : ""}`.trim()}
+      class={`${props.class ?? ""} ${isFocused() ? props.focusedClass ?? "ring-2 ring-ring ring-offset-2 ring-offset-background rounded-xl" : ""}`.trim()}
     >
       {props.children}
     </div>

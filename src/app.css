@@ -1,5 +1,34 @@
-@import "@fontsource-variable/instrument-sans";
-@import "@fontsource-variable/baskervville";
+@font-face {
+    font-family: "LINE Seed Sans";
+    font-style: normal;
+    font-weight: 100;
+    font-display: swap;
+    src: url("./assets/fonts/line-seed/line-seed-100.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "LINE Seed Sans";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("./assets/fonts/line-seed/line-seed-400.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "LINE Seed Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("./assets/fonts/line-seed/line-seed-700.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "LINE Seed Sans";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url("./assets/fonts/line-seed/line-seed-800.woff2") format("woff2");
+}
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -7,25 +36,28 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     --background: hsl(220 23.08% 94.9%);
     --foreground: hsl(234 16.02% 35.49%);
-    --card: hsl(220 23.08% 94.9%);
-    --card-foreground: hsl(234 16.02% 35.49%);
-    --popover: hsl(220 23.08% 94.9%);
-    --popover-foreground: hsl(234 16.02% 35.49%);
+    --card: hsl(220 23.08% 96.5%);
+    --card-foreground: hsl(234 16.02% 28%);
+    --popover: hsl(220 23.08% 96.5%);
+    --popover-foreground: hsl(234 16.02% 28%);
     --primary: hsl(183 73.86% 34.51%);
-    --primary-foreground: hsl(220 23.08% 94.9%);
-    --secondary: hsl(223 15.91% 82.75%);
-    --secondary-foreground: hsl(234 16.02% 35.49%);
-    --muted: hsl(223 15.91% 82.75%);
+    --primary-foreground: hsl(220 23.08% 98%);
+    --secondary: hsl(223 15.91% 86%);
+    --secondary-foreground: hsl(234 16.02% 28%);
+    --muted: hsl(223 15.91% 88%);
     --muted-foreground: hsl(233 12.8% 41.37%);
-    --accent: hsl(223 15.91% 82.75%);
-    --accent-foreground: hsl(234 16.02% 35.49%);
+    --accent: hsl(223 15.91% 84%);
+    --accent-foreground: hsl(234 16.02% 28%);
     --destructive: hsl(347 86.67% 44.12%);
-    --destructive-foreground: hsl(347 86.67% 44.12%);
-    --border: hsl(225 13.56% 76.86%);
+    --destructive-foreground: hsl(220 23.08% 98%);
+    --border: hsl(225 13.56% 80%);
     --input: hsl(225 13.56% 76.86%);
-    --ring: hsl(234 16.02% 35.49%);
+    --ring: hsl(183 73.86% 34.51%);
     --chart-1: hsl(345 57.65% 74.12%);
     --chart-2: hsl(185 37.25% 70.59%);
     --chart-3: hsl(219 81.96% 78.43%);
@@ -33,34 +65,36 @@
     --chart-5: hsl(113 32.94% 73.33%);
     --radius: 0.75rem;
     --sidebar: hsl(218 25.1% 93.73%);
-    --sidebar-foreground: hsl(234 16.02% 35.49%);
+    --sidebar-foreground: hsl(234 16.02% 28%);
     --sidebar-primary: hsl(183 73.86% 34.51%);
-    --sidebar-primary-foreground: hsl(220 23.08% 94.9%);
+    --sidebar-primary-foreground: hsl(220 23.08% 98%);
     --sidebar-accent: hsl(220 23.08% 94.9%);
-    --sidebar-accent-foreground: hsl(234 16.02% 35.49%);
-    --sidebar-border: hsl(225 13.56% 76.86%);
-    --sidebar-ring: hsl(225 13.56% 76.86%);
+    --sidebar-accent-foreground: hsl(234 16.02% 28%);
+    --sidebar-border: hsl(225 13.56% 80%);
+    --sidebar-ring: hsl(183 73.86% 34.51%);
+    --specular-edge: rgba(255, 255, 255, 0.7);
+    --surface-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.05);
 }
 
 .dark {
     --background: hsl(262 18% 7%);
-    --foreground: hsl(245 30% 90%);
-    --card: hsl(262 18% 10%);
-    --card-foreground: hsl(245 30% 90%);
-    --popover: hsl(262 18% 10%);
-    --popover-foreground: hsl(245 30% 90%);
+    --foreground: hsl(245 30% 92%);
+    --card: hsl(262 18% 10.5%);
+    --card-foreground: hsl(245 30% 92%);
+    --popover: hsl(262 18% 12%);
+    --popover-foreground: hsl(245 30% 92%);
     --primary: hsl(170 50% 68%);
     --primary-foreground: hsl(262 18% 7%);
     --secondary: hsl(260 14% 20%);
-    --secondary-foreground: hsl(245 30% 90%);
+    --secondary-foreground: hsl(245 30% 92%);
     --muted: hsl(260 12% 16%);
-    --muted-foreground: hsl(250 10% 62%);
+    --muted-foreground: hsl(250 12% 66%);
     --accent: hsl(35 70% 52%);
     --accent-foreground: hsl(262 18% 7%);
     --destructive: hsl(0 65% 55%);
-    --destructive-foreground: hsl(245 30% 90%);
-    --border: hsl(260 14% 18%);
-    --input: hsl(260 14% 18%);
+    --destructive-foreground: hsl(245 30% 96%);
+    --border: hsl(260 14% 19%);
+    --input: hsl(260 14% 21%);
     --ring: hsl(170 50% 68%);
     --chart-1: hsl(170 50% 68%);
     --chart-2: hsl(35 70% 52%);
@@ -68,25 +102,27 @@
     --chart-4: hsl(200 40% 55%);
     --chart-5: hsl(320 30% 55%);
     --sidebar: hsl(262 18% 10%);
-    --sidebar-foreground: hsl(245 30% 90%);
+    --sidebar-foreground: hsl(245 30% 92%);
     --sidebar-primary: hsl(170 50% 68%);
     --sidebar-primary-foreground: hsl(262 18% 7%);
     --sidebar-accent: hsl(260 14% 20%);
-    --sidebar-accent-foreground: hsl(245 30% 90%);
-    --sidebar-border: hsl(260 14% 18%);
+    --sidebar-accent-foreground: hsl(245 30% 92%);
+    --sidebar-border: hsl(260 14% 20%);
     --sidebar-ring: hsl(170 50% 68%);
+    --specular-edge: rgba(255, 255, 255, 0.08);
+    --surface-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
 @theme inline {
-    --font-sans: "Instrument Sans Variable";
-    --font-serif: "Baskervville Variable";
+    --font-sans: "LINE Seed Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-serif: "LINE Seed Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
-    --spacing-xs: 4px;
-    --spacing-sm: 8px;
-    --spacing-md: 16px;
-    --spacing-lg: 24px;
-    --spacing-xl: 40px;
-    --spacing-xxl: 64px;
+    --spacing-xs: 0.25rem;
+    --spacing-sm: 0.5rem;
+    --spacing-md: 1rem;
+    --spacing-lg: 1.5rem;
+    --spacing-xl: 2.5rem;
+    --spacing-xxl: 4rem;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -128,50 +164,277 @@
 
 @layer base {
     * {
-        @apply border-border outline-ring/50 transition-colors;
+        border-color: var(--border);
+        outline-color: color-mix(in hsl, var(--ring) 50%, transparent);
     }
     body {
-        @apply bg-background text-foreground font-sans;
+        @apply m-0 bg-background text-foreground font-sans;
+        font-family: "LINE Seed Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        font-optical-sizing: auto;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
 }
 
-body {
-    @apply m-0 font-sans;
-    font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+/* Optical typography scale: tracking and leading tighten as size increases */
+.type-display {
+    font-size: clamp(1.625rem, 2.5vw, 2.125rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-optical-sizing: auto;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
+.type-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    font-optical-sizing: auto;
+}
+
+.type-headline {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.008em;
+}
+
+.type-body {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+.type-caption {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Translucent materials & physical depth */
+@layer components {
+    .material-chrome {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: color-mix(in hsl, var(--background) 76%, transparent);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border-bottom: 1px solid color-mix(in hsl, var(--border) 55%, transparent);
+    }
+
+    .material-chrome::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        height: 16px;
+        background: linear-gradient(to bottom, color-mix(in hsl, var(--background) 65%, transparent), transparent);
+        pointer-events: none;
+    }
+
+    .material-sidebar {
+        background: color-mix(in hsl, var(--sidebar) 80%, transparent);
+        backdrop-filter: blur(32px) saturate(190%);
+        -webkit-backdrop-filter: blur(32px) saturate(190%);
+        border-right: 1px solid var(--specular-edge);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset -1px 0 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .material-popover {
+        background: color-mix(in hsl, var(--popover) 84%, transparent);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid color-mix(in hsl, var(--border) 85%, rgba(255, 255, 255, 0.16));
+        box-shadow: inset 0 1px 0 var(--specular-edge), 0 16px 36px rgba(0, 0, 0, 0.32);
+        transform-origin: top right;
+    }
+
+    .material-toast {
+        background: color-mix(in hsl, var(--popover) 82%, transparent);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid color-mix(in hsl, var(--border) 80%, rgba(255, 255, 255, 0.15));
+        box-shadow: inset 0 1px 0 var(--specular-edge), 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .surface-card {
+        background: var(--card);
+        border: 1px solid color-mix(in hsl, var(--border) 85%, transparent);
+        box-shadow: var(--surface-shadow);
+    }
+
+    .surface-grouped {
+        background: var(--card);
+        border: 1px solid color-mix(in hsl, var(--border) 85%, transparent);
+        border-radius: 1rem;
+        box-shadow: var(--surface-shadow);
+    }
+
+    /* XMB floating glass surfaces */
+    .xmb-glass {
+        background: rgba(255, 255, 255, 0.065);
+        backdrop-filter: blur(22px) saturate(160%);
+        -webkit-backdrop-filter: blur(22px) saturate(160%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .xmb-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.3125rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 0.75rem;
+        line-height: 1.35;
+        color: rgba(240, 238, 248, 0.86);
     }
 }
 
+/* Instant pointer-down press feedback */
+.pressable {
+    touch-action: manipulation;
+    transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.pressable:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: 90ms;
+}
+
+.pressable-card {
+    touch-action: manipulation;
+    transition: transform 160ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, box-shadow 160ms ease;
+}
+
+.pressable-card:active {
+    transform: scale(0.988);
+    transition-duration: 90ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .hover-lift:hover {
+        transform: scale(1.03);
+    }
+}
+
+/* Interruptible popover/panel entrance with subtle blur bridge */
+.animate-popover-in {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+    transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out), filter 160ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        transform: scale(0.96) translateY(-4px);
+        filter: blur(2px);
+    }
+}
+
+/* Focal detail cross-swap bridged with subtle blur */
+.focal-enter {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 12px);
+    transition: transform 170ms var(--ease-out), opacity 170ms var(--ease-out), filter 170ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        filter: blur(2px);
+        transform: translate3d(6px, 0, 12px);
+    }
+}
+
+/* Gentle route view transitions */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-    animation-duration: 250ms;
+    animation-duration: 180ms;
+    animation-timing-function: ease;
 }
 
-::view-transition-old(root) {
-    animation-name: fade-out-blur;
-}
+/* Reduced motion: swap motion/scale for subtle opacity cross-fades */
+@media (prefers-reduced-motion: reduce) {
+    .pressable,
+    .pressable-card {
+        transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+    }
+    .pressable:active:not(:disabled),
+    .pressable-card:active,
+    .hover-lift:hover {
+        transform: none;
+    }
+    .xmb-3d-item {
+        transition: opacity 150ms ease !important;
+    }
+    .animate-popover-in,
+    .focal-enter {
+        transform: none;
+        filter: none;
+        transition: opacity 150ms ease;
 
-::view-transition-new(root) {
-    animation-name: fade-in-blur;
-}
-
-@keyframes fade-out-blur {
-    to {
-        opacity: 0;
-        filter: blur(4px);
+        @starting-style {
+            opacity: 0;
+            transform: none;
+            filter: none;
+        }
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 180ms;
     }
 }
 
-@keyframes fade-in-blur {
-    from {
-        opacity: 0;
-        filter: blur(4px);
+/* Reduced transparency: solid surfaces without backdrop blur */
+@media (prefers-reduced-transparency: reduce) {
+    .material-chrome,
+    .material-sidebar,
+    .material-popover,
+    .material-toast,
+    .xmb-glass {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    .material-chrome {
+        background: var(--background);
+    }
+    .material-chrome::after {
+        display: none;
+    }
+    .material-sidebar {
+        background: var(--sidebar);
+    }
+    .material-popover,
+    .material-toast,
+    .xmb-glass {
+        background: var(--popover);
+    }
+    .xmb-pill {
+        background: var(--secondary);
+    }
+}
+
+/* High contrast: solid surfaces and crisp borders */
+@media (prefers-contrast: more) {
+    .material-chrome,
+    .material-sidebar,
+    .material-popover,
+    .material-toast,
+    .surface-card,
+    .surface-grouped,
+    .xmb-glass,
+    .xmb-pill {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: var(--card);
+        border: 1.5px solid var(--foreground);
     }
 }

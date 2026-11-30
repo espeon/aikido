@@ -131,8 +131,10 @@ pub fn count_downloads(libs: &[Library]) -> u64 {
         if !library_applies(lib) {
             continue;
         }
-        if lib.downloads.artifact.is_some() {
-            count += 1;
+        if let Some(artifact) = &lib.downloads.artifact {
+            if !artifact.url.is_empty() {
+                count += 1;
+            }
         }
         if let Some(classifier_key) = lib.natives.get(current_os_name()) {
             if lib.downloads.classifiers.contains_key(classifier_key) {
@@ -152,6 +154,9 @@ pub async fn resolve_libraries(
     let mut classpath = Vec::new();
     tokio::fs::create_dir_all(libraries_dir).await?;
     tokio::fs::create_dir_all(native_dir).await?;
+    for subdir in ["java", "jna", "lwjgl", "netty"] {
+        tokio::fs::create_dir_all(native_dir.join(subdir)).await?;
+    }
 
     for lib in libs {
         if !library_applies(lib) {
@@ -168,20 +173,31 @@ pub async fn resolve_libraries(
                 .unwrap_or_else(|| maven_path_from_name(&lib.name));
             let dest = libraries_dir.join(&path_str);
 
-            let expected_sha1 = if artifact.sha1.is_empty() {
-                None
+            if artifact.url.is_empty() {
+                if !dest.exists() {
+                    return Err(crate::Error::Other(format!(
+                        "local library missing (no download url): {}",
+                        dest.display()
+                    )));
+                }
             } else {
-                Some(artifact.sha1.as_str())
-            };
-            downloader
-                .download(&artifact.url, &dest, expected_sha1)
-                .await?;
+                let expected_sha1 = if artifact.sha1.is_empty() {
+                    None
+                } else {
+                    Some(artifact.sha1.as_str())
+                };
+                downloader
+                    .download(&artifact.url, &dest, expected_sha1)
+                    .await?;
+            }
 
             let is_native = is_native_classifier_artifact(&lib.name, &artifact);
+            // Modern LWJGL (3.3+/3.4+) locates native JARs via the classpath and
+            // extracts them to SharedLibraryExtractPath, while older MC versions
+            // expect them extracted directly into native_dir.
+            classpath.push(dest.clone());
             if is_native {
                 got_native_jar_to_extract = Some(dest);
-            } else {
-                classpath.push(dest);
             }
         }
 

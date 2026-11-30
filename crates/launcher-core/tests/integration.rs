@@ -38,7 +38,7 @@ async fn test_parse_fabulously_optimized() {
 
 #[tokio::test]
 async fn test_instance_create_and_delete() {
-    let tmp = std::env::temp_dir().join("kidomc-test");
+    let tmp = std::env::temp_dir().join("aikido-test");
     let paths = launcher_core::LauncherPaths::new(tmp.clone());
 
     let spec = launcher_core::instance::NewInstanceSpec {
@@ -46,6 +46,8 @@ async fn test_instance_create_and_delete() {
         minecraft_version: "1.21.1".into(),
         loader: launcher_core::instance::LoaderInfo::Vanilla,
         memory_mb: 2048,
+        icon_path: None,
+        pre_launch_command: None,
     };
 
     let id = launcher_core::instance::create_instance(&paths, &spec)

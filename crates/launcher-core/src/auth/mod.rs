@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::Result;
 
@@ -32,7 +32,9 @@ pub struct StoredAccounts {
 }
 
 pub fn client_id() -> String {
-    std::env::var("KIDOMC_CLIENT_ID").unwrap_or_else(|_| MSA_CLIENT_ID.to_string())
+    std::env::var("AIKIDO_CLIENT_ID")
+        .or_else(|_| std::env::var("KIDOMC_CLIENT_ID"))
+        .unwrap_or_else(|_| MSA_CLIENT_ID.to_string())
 }
 
 pub async fn full_login(client: &reqwest::Client) -> Result<MicrosoftAccount> {
@@ -83,44 +85,74 @@ pub async fn full_login(client: &reqwest::Client) -> Result<MicrosoftAccount> {
     Ok(account)
 }
 
+pub(crate) fn is_token_valid(expires_at: f64, now: f64) -> bool {
+    now < expires_at - 300.0
+}
+
 pub async fn get_login_account(client: &reqwest::Client) -> Result<Option<MicrosoftAccount>> {
     let account = store::get_default_account().await?;
 
     match account {
         Some(mut acc) => {
             let now = chrono::Utc::now().timestamp() as f64;
-            if now < acc.expires_at - 300.0 {
+            if is_token_valid(acc.expires_at, now) {
                 return Ok(Some(acc));
             }
 
-            info!("access token expired, refreshing...");
-            match msa::refresh_token(client, &client_id(), &acc.refresh_token).await {
-                Ok(token) => {
-                    let xbox_tokens = xbox::full_authenticate(client, &token.access_token).await?;
-
-                    let (mc_token, expires_in) = minecraft::authenticate_with_xbox(
-                        client,
-                        &xbox_tokens.uhs,
-                        &xbox_tokens.xsts_token,
-                    )
-                    .await?;
-
-                    acc.access_token = mc_token;
-                    acc.expires_at = (chrono::Utc::now().timestamp() + expires_in as i64) as f64;
-
-                    if let Some(ref new_refresh) = token.refresh_token {
-                        acc.refresh_token = new_refresh.clone();
-                    }
-
-                    store::save_account(&acc).await?;
-                    info!("token refreshed for {}", acc.username);
-                    Ok(Some(acc))
-                }
+            info!("access token expired for {}, refreshing...", acc.username);
+            let token = match msa::refresh_token(client, &client_id(), &acc.refresh_token).await {
+                Ok(t) => t,
                 Err(e) => {
-                    info!("token refresh failed: {}, must re-login", e);
-                    Ok(None)
+                    warn!("msa token refresh failed for {}: {}", acc.username, e);
+                    return Err(crate::Error::AuthExpired(format!(
+                        "session expired for {}",
+                        acc.username
+                    )));
                 }
+            };
+
+            let xbox_tokens = match xbox::full_authenticate(client, &token.access_token).await {
+                Ok(t) => t,
+                Err(e) => {
+                    warn!("xbox auth failed during refresh for {}: {}", acc.username, e);
+                    return Err(crate::Error::AuthExpired(format!(
+                        "session expired for {}",
+                        acc.username
+                    )));
+                }
+            };
+
+            let (mc_token, expires_in) = match minecraft::authenticate_with_xbox(
+                client,
+                &xbox_tokens.uhs,
+                &xbox_tokens.xsts_token,
+            )
+            .await
+            {
+                Ok(t) => t,
+                Err(e) => {
+                    warn!(
+                        "minecraft auth failed during refresh for {}: {}",
+                        acc.username, e
+                    );
+                    return Err(crate::Error::AuthExpired(format!(
+                        "session expired for {}",
+                        acc.username
+                    )));
+                }
+            };
+
+            acc.access_token = mc_token;
+            acc.expires_at = (chrono::Utc::now().timestamp() + expires_in as i64) as f64;
+            acc.xuid = xbox_tokens.uhs.clone();
+
+            if let Some(ref new_refresh) = token.refresh_token {
+                acc.refresh_token = new_refresh.clone();
             }
+
+            store::save_account(&acc).await?;
+            info!("token refreshed for {}", acc.username);
+            Ok(Some(acc))
         }
         None => Ok(None),
     }
@@ -138,5 +170,26 @@ fn undashed_uuid(id: &str) -> String {
         )
     } else {
         id.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_token_valid;
+
+    #[test]
+    fn token_valid_well_before_expiry() {
+        assert!(is_token_valid(1000.0, 500.0));
+    }
+
+    #[test]
+    fn token_invalid_within_refresh_buffer() {
+        assert!(!is_token_valid(1000.0, 700.0));
+        assert!(!is_token_valid(1000.0, 850.0));
+    }
+
+    #[test]
+    fn token_invalid_past_expiry() {
+        assert!(!is_token_valid(1000.0, 1001.0));
     }
 }

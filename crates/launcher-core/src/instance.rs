@@ -26,6 +26,8 @@ pub struct InstanceDetail {
     pub memory_mb: u32,
     pub java_path: Option<String>,
     pub extra_jvm_args: Vec<String>,
+    #[serde(default)]
+    pub pre_launch_command: Option<String>,
     pub mods: Vec<InstalledMod>,
 }
 
@@ -34,6 +36,7 @@ pub enum LoaderInfo {
     Vanilla,
     Fabric { loader_version: String },
     Quilt { loader_version: String },
+    NeoForge { loader_version: String },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -62,6 +65,10 @@ pub struct NewInstanceSpec {
     pub minecraft_version: String,
     pub loader: LoaderInfo,
     pub memory_mb: u32,
+    #[serde(default)]
+    pub icon_path: Option<String>,
+    #[serde(default)]
+    pub pre_launch_command: Option<String>,
 }
 
 pub fn instance_dir(paths: &crate::LauncherPaths, id: &str) -> PathBuf {
@@ -130,7 +137,7 @@ pub async fn create_instance(
             name: spec.name.clone(),
             minecraft_version: spec.minecraft_version.clone(),
             loader: spec.loader.clone(),
-            icon_path: None,
+            icon_path: spec.icon_path.clone(),
             last_played: None,
             play_time_seconds: 0,
             mod_count: 0,
@@ -139,6 +146,7 @@ pub async fn create_instance(
         memory_mb: spec.memory_mb,
         java_path: None,
         extra_jvm_args: Vec::new(),
+        pre_launch_command: spec.pre_launch_command.clone(),
         mods: Vec::new(),
     };
 

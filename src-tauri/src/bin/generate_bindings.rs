@@ -1,5 +1,5 @@
 fn main() {
-    let builder = kidomc_lib::create_builder();
+    let builder = aikido_lib::create_builder();
     builder
         .export(
             specta_typescript::Typescript::default(),

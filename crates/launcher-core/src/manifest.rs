@@ -141,7 +141,7 @@ pub async fn fetch_version_manifest_v2(
     info!("fetching version manifest v2 from {}", MANIFEST_V2_URL);
     let response = client
         .get(MANIFEST_V2_URL)
-        .header("User-Agent", "kidomc/0.1.0")
+        .header("User-Agent", "aikido/0.1.0")
         .send()
         .await?;
 
@@ -177,7 +177,7 @@ pub async fn fetch_version_manifest(
     );
     let response = client
         .get(&version_entry.url)
-        .header("User-Agent", "kidomc/0.1.0")
+        .header("User-Agent", "aikido/0.1.0")
         .send()
         .await?;
 

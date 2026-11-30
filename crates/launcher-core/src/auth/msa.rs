@@ -40,15 +40,24 @@ pub async fn request_device_code(
         .send()
         .await?;
 
-    if !resp.status().is_success() {
-        let body = resp.text().await?;
+    let status = resp.status();
+    let body = resp.text().await?;
+
+    if !status.is_success() {
         return Err(crate::Error::Other(format!(
-            "device code request failed: {}",
+            "device code request failed (HTTP {}): {}",
+            status.as_u16(),
             body
         )));
     }
 
-    let device_code: DeviceCodeResponse = resp.json().await?;
+    let device_code: DeviceCodeResponse = serde_json::from_str(&body).map_err(|e| {
+        crate::Error::Other(format!(
+            "msa device code decode failed (HTTP {}): {}",
+            status.as_u16(),
+            e
+        ))
+    })?;
     Ok(device_code)
 }
 
@@ -71,9 +80,10 @@ pub async fn poll_for_token(
             .send()
             .await?;
 
-        if !resp.status().is_success() {
-            let body = resp.text().await?;
+        let status = resp.status();
+        let body = resp.text().await?;
 
+        if !status.is_success() {
             if body.contains("authorization_pending") {
                 continue;
             }
@@ -87,12 +97,19 @@ pub async fn poll_for_token(
             }
 
             return Err(crate::Error::Other(format!(
-                "token request failed: {}",
+                "token request failed (HTTP {}): {}",
+                status.as_u16(),
                 body
             )));
         }
 
-        let token: TokenResponse = resp.json().await?;
+        let token: TokenResponse = serde_json::from_str(&body).map_err(|e| {
+            crate::Error::Other(format!(
+                "msa token decode failed (HTTP {}): {}",
+                status.as_u16(),
+                e
+            ))
+        })?;
         info!("got msa access token, expires in {}s", token.expires_in);
         return Ok(token);
     }
@@ -108,20 +125,35 @@ pub async fn refresh_token(
         .form(&[
             ("grant_type", "refresh_token"),
             ("client_id", client_id),
+            ("scope", "XboxLive.signin offline_access"),
             ("refresh_token", refresh_token),
         ])
         .send()
         .await?;
 
-    if !resp.status().is_success() {
-        let body = resp.text().await?;
-        return Err(crate::Error::Other(format!(
-            "token refresh failed: {}",
+    let status = resp.status();
+    let body = resp.text().await?;
+
+    if !status.is_success() {
+        let detail = if body.contains("refresh_token") || body.contains("access_token") {
+            "[redacted error response]".to_string()
+        } else {
             body
+        };
+        return Err(crate::Error::Other(format!(
+            "token refresh failed (HTTP {}): {}",
+            status.as_u16(),
+            detail
         )));
     }
 
-    let token: TokenResponse = resp.json().await?;
+    let token: TokenResponse = serde_json::from_str(&body).map_err(|e| {
+        crate::Error::Other(format!(
+            "msa refresh decode failed (HTTP {}): {}",
+            status.as_u16(),
+            e
+        ))
+    })?;
     info!("refreshed msa token, expires in {}s", token.expires_in);
     Ok(token)
 }

@@ -77,6 +77,22 @@ pub struct XboxTokens {
     pub uhs: String,
 }
 
+fn summarize_error_body(body: &str) -> String {
+    let trimmed = body.trim();
+    if trimmed.is_empty() {
+        return "empty body".to_string();
+    }
+    if trimmed.contains("Token") || trimmed.contains("token") {
+        return "[redacted response containing token]".to_string();
+    }
+    let truncated: String = trimmed.chars().take(200).collect();
+    if trimmed.chars().count() > 200 {
+        format!("{}...", truncated)
+    } else {
+        truncated
+    }
+}
+
 pub async fn xbl_authenticate(
     client: &reqwest::Client,
     msa_access_token: &str,
@@ -91,14 +107,31 @@ pub async fn xbl_authenticate(
         token_type: "JWT".to_string(),
     };
 
-    let resp: XblAuthResponse = client
+    let raw_resp = client
         .post(XBL_AUTH_URL)
         .json(&req)
         .header("Accept", "application/json")
         .send()
-        .await?
-        .json()
         .await?;
+
+    let status = raw_resp.status();
+    let body = raw_resp.text().await?;
+
+    if !status.is_success() {
+        return Err(crate::Error::Other(format!(
+            "xbl auth failed (HTTP {}): {}",
+            status.as_u16(),
+            summarize_error_body(&body)
+        )));
+    }
+
+    let resp: XblAuthResponse = serde_json::from_str(&body).map_err(|e| {
+        crate::Error::Other(format!(
+            "xbl auth decode failed (HTTP {}): {}",
+            status.as_u16(),
+            e
+        ))
+    })?;
 
     let uhs = resp
         .display_claims
@@ -131,8 +164,10 @@ pub async fn xsts_authenticate(
         .send()
         .await?;
 
-    if !resp.status().is_success() {
-        let body = resp.text().await?;
+    let status = resp.status();
+    let body = resp.text().await?;
+
+    if !status.is_success() {
         if let Ok(err) = serde_json::from_str::<XstsError>(&body) {
             return match err.xerr {
                 2148916233 => Err(crate::Error::Other(
@@ -144,18 +179,26 @@ pub async fn xsts_authenticate(
                         .to_string(),
                 )),
                 _ => Err(crate::Error::Other(format!(
-                    "xsts auth failed: {}",
+                    "xsts auth failed (HTTP {}): {}",
+                    status.as_u16(),
                     err.message
                 ))),
             };
         }
         return Err(crate::Error::Other(format!(
-            "xsts auth failed: {}",
-            body
+            "xsts auth failed (HTTP {}): {}",
+            status.as_u16(),
+            summarize_error_body(&body)
         )));
     }
 
-    let xsts: XstsAuthResponse = resp.json().await?;
+    let xsts: XstsAuthResponse = serde_json::from_str(&body).map_err(|e| {
+        crate::Error::Other(format!(
+            "xsts auth decode failed (HTTP {}): {}",
+            status.as_u16(),
+            e
+        ))
+    })?;
     info!("xsts authentication successful");
     Ok(xsts.token)
 }

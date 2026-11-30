@@ -42,7 +42,7 @@ pub async fn fetch_asset_index(
     );
     let response = client
         .get(&index_info.url)
-        .header("User-Agent", "kidomc/0.1.0")
+        .header("User-Agent", "aikido/0.1.0")
         .send()
         .await?;
 

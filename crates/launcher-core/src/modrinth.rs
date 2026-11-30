@@ -126,7 +126,7 @@ pub async fn search(client: &reqwest::Client, filters: &SearchFilters) -> Result
 
     let resp = client
         .get(&url)
-        .header("User-Agent", "kidomc/0.1.0")
+        .header("User-Agent", "aikido/0.1.0")
         .query(&[
             ("query", filters.query.as_str()),
             ("limit", limit_str.as_str()),
@@ -143,7 +143,7 @@ pub async fn get_project(client: &reqwest::Client, id_or_slug: &str) -> Result<P
     let url = format!("{}/project/{}", MODRINTH_API, id_or_slug);
     let resp: Project = client
         .get(&url)
-        .header("User-Agent", "kidomc/0.1.0")
+        .header("User-Agent", "aikido/0.1.0")
         .send()
         .await?
         .json()
@@ -172,7 +172,7 @@ pub async fn list_versions(
 
     let versions: Vec<Version> = client
         .get(&url)
-        .header("User-Agent", "kidomc/0.1.0")
+        .header("User-Agent", "aikido/0.1.0")
         .query(&query_pairs)
         .send()
         .await?
@@ -186,7 +186,7 @@ pub async fn get_version(client: &reqwest::Client, version_id: &str) -> Result<V
     let url = format!("{}/version/{}", MODRINTH_API, version_id);
     let version: Version = client
         .get(&url)
-        .header("User-Agent", "kidomc/0.1.0")
+        .header("User-Agent", "aikido/0.1.0")
         .send()
         .await?
         .json()

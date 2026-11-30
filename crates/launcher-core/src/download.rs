@@ -158,7 +158,7 @@ impl Downloader {
         let mut req = self
             .client
             .get(url)
-            .header("User-Agent", "kidomc/0.1.0")
+            .header("User-Agent", "aikido/0.1.0")
             .timeout(std::time::Duration::from_secs(300));
 
         if dest.exists() {
